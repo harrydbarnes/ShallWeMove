@@ -158,9 +158,9 @@ export function parseCopiedText(rawText: string, source: Property['source'] = 'p
     epcRating,
 
     propertyType,
-    bedrooms: bedrooms || 2, // fallback reasonable default for manual review
-    bathrooms: bathrooms || 1,
-    receptions: 1,
+    bedrooms,
+    bathrooms,
+    receptions: 0,
 
     keyFeatures,
     descriptionText,

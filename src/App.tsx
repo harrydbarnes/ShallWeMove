@@ -110,13 +110,7 @@ export const App: React.FC = () => {
       {/* Main Content Area */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-10">
         {/* Onboarding Wizard for first-time visitors */}
-        {!onboardingCompleted && (
-          <OnboardingWizard
-            onClose={() => {}}
-            onOpenAddListingModal={() => setShowAddListing(true)}
-          />
-        )}
-        {usingExampleHome && onboardingCompleted && (
+        {usingExampleHome && listings.length > 0 && (
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-950 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-100">
             <p><strong>Example current home.</strong> The Oxford address and financial figures are sample data. Replace them before relying on a comparison.</p>
             <button onClick={() => setShowCurrentHouse(true)} className="font-semibold underline underline-offset-2 hover:no-underline">Enter my home</button>
@@ -145,7 +139,7 @@ export const App: React.FC = () => {
                   <Building className="w-8 h-8" />
                 </div>
                 <h2 className="text-xl font-bold text-slate-900 dark:text-white">
-                  No listing to compare yet
+                  Which home are you considering?
                 </h2>
                 <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto leading-relaxed">
                   Add a home you are considering, then compare its space, costs and fit with your current home.
@@ -157,7 +151,7 @@ export const App: React.FC = () => {
                     className="w-full sm:w-auto px-6 py-2.5 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-xs font-semibold shadow-sm transition flex items-center justify-center space-x-2"
                   >
                     <PlusCircle className="w-4 h-4" />
-                    <span>Add a Listing</span>
+                    <span>Add a property</span>
                   </button>
 
                   <button
@@ -165,7 +159,7 @@ export const App: React.FC = () => {
                     className="w-full sm:w-auto px-6 py-2.5 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 rounded-xl text-xs font-semibold transition flex items-center justify-center space-x-2"
                   >
                     <Sparkles className="w-4 h-4" />
-                    <span>Load 5 Realistic Samples</span>
+                    <span>Explore example homes</span>
                   </button>
                 </div>
               </div>
