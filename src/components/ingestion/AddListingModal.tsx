@@ -39,6 +39,7 @@ export const AddListingModal: React.FC<AddListingModalProps> = ({ isOpen, onClos
   const [selectedBrowserGuide, setSelectedBrowserGuide] = useState(0);
 
   // Paste state
+  const [listingLink, setListingLink] = useState('');
   const [pasteInput, setPasteInput] = useState('');
   const [listingName, setListingName] = useState('');
   const [parseError, setParseError] = useState<string | null>(null);
@@ -114,18 +115,18 @@ export const AddListingModal: React.FC<AddListingModalProps> = ({ isOpen, onClos
 
   const handleConfirmParsedListing = () => {
     if (parsedPreview) {
-      addListing({ ...parsedPreview.property, nickname: listingName.trim() || undefined });
+      addListing({ ...parsedPreview.property, url: listingLink || parsedPreview.property.url, nickname: listingName.trim() || undefined });
       onClose();
     }
   };
 
   const handleCreateManualListing = () => {
-    if (!manualAddress.trim()) {
+    if (!manualAddress.trim() && !listingName.trim() && !listingLink) {
       alert('Please enter a property address.');
       return;
     }
 
-    if (!Number.isFinite(manualPrice) || manualPrice <= 0) {
+    if (!Number.isFinite(manualPrice) || manualPrice < 0) {
       alert('Please enter a valid asking price.');
       return;
     }
@@ -136,7 +137,8 @@ export const AddListingModal: React.FC<AddListingModalProps> = ({ isOpen, onClos
       source: 'manual',
       addedAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
-      displayAddress: manualAddress,
+      displayAddress: manualAddress || listingName.trim() || 'Saved property',
+      url: listingLink || undefined,
       price: manualPrice,
       reduced: false,
       priceHistory: [],
@@ -228,7 +230,7 @@ export const AddListingModal: React.FC<AddListingModalProps> = ({ isOpen, onClos
             }`}
           >
             <ClipboardPaste className="w-4 h-4" />
-            <span>Paste Source / Text</span>
+            <span>Listing details</span>
           </button>
 
           <button
@@ -263,28 +265,20 @@ export const AddListingModal: React.FC<AddListingModalProps> = ({ isOpen, onClos
             <div className="space-y-4">
               {!parsedPreview ? (
                 <>
-                  <div className="bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 rounded-xl p-3.5 flex items-start space-x-3 text-xs text-emerald-800 dark:text-emerald-300">
-                    <Info className="w-4 h-4 flex-shrink-0 mt-0.5 text-emerald-600" />
-                    <div>
-                      <p className="font-semibold">Accepts any of the following:</p>
-                      <ul className="list-disc list-inside mt-1 space-y-0.5 text-[11px] text-emerald-700 dark:text-emerald-400">
-                        <li><strong>Copied page text:</strong> Open a Rightmove or Zoopla listing, then select all and copy</li>
-                        <li><strong>Bookmarklet output:</strong> Use the bookmarklet on either site, then paste its JSON here</li>
-                        <li><strong>Page source:</strong> Rightmove PAGE_MODEL or Zoopla HTML</li>
-                      </ul>
-                    </div>
-                  </div>
-
+                  <label className="block font-semibold">Rightmove or Zoopla link
+                    <input type="url" inputMode="url" className="block w-full rounded border p-3" placeholder="Paste the property link" value={listingLink} onChange={e => setListingLink(e.target.value.trim())} />
+                  </label>
+                  <p>The link keeps a reference to the advert. Copy its price, address and description below, or choose Manual entry. You can save a home even if the advert has been removed.</p>
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                      Paste Listing Content Here
+                      Listing description
                     </label>
                     <textarea
-                      rows={8}
+                      aria-label="Listing description" rows={5}
                       value={pasteInput}
                       onChange={(e) => setPasteInput(e.target.value)}
                       className="w-full font-mono text-xs p-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white focus:ring-2 focus:ring-brand-500"
-                      placeholder="Paste Rightmove or Zoopla listing text, page source, or bookmarklet JSON..."
+                      placeholder="Guide price £325,000. Three-bedroom terrace with a south-facing garden…"
                     />
                   </div>
 

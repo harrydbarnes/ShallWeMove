@@ -139,7 +139,7 @@ export function parseJsonLd(jsonObj: unknown, source: Property['source'] = 'past
     hasDriveway: analysis.hasDriveway,
     hasEvCharger: analysis.hasEvCharger,
     gardenOrientation: analysis.gardenOrientation,
-    hasGarden: analysis.gardenOrientation !== 'none',
+    hasGarden: analysis.gardenOrientation !== 'none' && /\bgarden\b/i.test(descriptionText),
     hasPatioOrDecking: analysis.hasPatioOrDecking,
     hasOutbuilding: analysis.hasOutbuilding,
 

@@ -146,6 +146,13 @@ export function evaluateCriterion(criterion: WantCriterion, property: Property):
     detail = `Value is ${String(propValue)} (target: ${String(criterion.targetValue)}).`;
   }
 
+  if (!met && (propValue === 'unknown' || propValue === 'not_mentioned' ||
+      (criterion.valueType === 'boolean' && !(criterion.fieldKey === 'hasGarden' && property.gardenOrientation === 'none')) ||
+      (propValue === 0 && ['bedrooms','bathrooms','parkingSpaces','price'].includes(criterion.fieldKey)) ||
+      criterion.valueType === 'text_match')) {
+    unknown = true;
+    detail = 'Ask at the viewing. The listing does not confirm this.';
+  }
   const isDealBreakerHit = criterion.importance === 'deal_breaker' && !met && !unknown;
   const status = unknown ? 'unknown' : met ? 'met' : 'failed';
   const pointsEarned = met ? maxPoints : 0;

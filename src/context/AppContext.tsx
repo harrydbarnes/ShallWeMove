@@ -69,22 +69,26 @@ interface AppContextType {
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
-export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+export const emptyHome: CurrentHouseProfile = {
+  ...parseListingInput('').property, id:'current', displayAddress:'', profileName:'Current home',
+  isCurrentHouse:true, estimatedCurrentValue:0, outstandingMortgage:0, monthlyCosts:{
+    monthlyMortgageOrRent:0,monthlyCouncilTax:0,monthlyEnergy:0,monthlyWater:0,monthlyServiceCharge:0,monthlyGroundRent:0,monthlyInsurance:0
+  },thingsWeLove:[],frustrations:[]
+};
+export const AppProvider: React.FC<{ children: React.ReactNode; example?:boolean }> = ({ children,example=false }) => {
   const [stored, setStored] = useState<AppStoredData>(() => {
-    const loaded = loadStoredData();
-    if (loaded && loaded.currentHouses.length > 0) {
+    const loaded = example ? null : loadStoredData();
+    if (loaded) {
       return loaded;
     }
     // Default initial empty state
     return {
       version: 1,
-      currentHouses: [SAMPLE_CURRENT_HOUSE],
-      activeCurrentHouseId: SAMPLE_CURRENT_HOUSE.id,
-      listings: [],
+      currentHouses: example ? [SAMPLE_CURRENT_HOUSE] : [],
+      activeCurrentHouseId: example ? SAMPLE_CURRENT_HOUSE.id : '',
+      listings: example ? getSampleListings() : [],
       wants: DEFAULT_WANTS,
-      commuteDestinations: [
-        { id: 'commute_work', name: 'Work / Office', addressOrPostcode: 'Central London' },
-      ],
+      commuteDestinations: [],
       theme: 'light',
       onboardingCompleted: false,
     };
@@ -102,6 +106,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Sync to localStorage
   useEffect(() => {
+    if(example) return;
     saveStoredData({
       ...stored,
       activeListingId: activeListingId || undefined,
@@ -144,7 +149,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const activeCurrentHouse =
     stored.currentHouses.find((h) => h.id === stored.activeCurrentHouseId) ||
     stored.currentHouses[0] ||
-    SAMPLE_CURRENT_HOUSE;
+    emptyHome;
 
   const activeListing = stored.listings.find((l) => l.id === activeListingId) || null;
   const secondaryListing = stored.listings.find((l) => l.id === secondaryListingId) || null;
@@ -165,7 +170,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const updateCurrentHouse = (profile: CurrentHouseProfile) => {
     setStored((prev) => ({
       ...prev,
-      currentHouses: prev.currentHouses.map((h) => (h.id === profile.id ? profile : h)),
+      currentHouses: [...prev.currentHouses.filter(h=>h.id!==profile.id),profile], activeCurrentHouseId:profile.id,
     }));
   };
 
@@ -293,7 +298,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const clearAllData = () => {
     setStored({
       version: 1,
-      currentHouses: [SAMPLE_CURRENT_HOUSE],
+      currentHouses: [],
       activeCurrentHouseId: SAMPLE_CURRENT_HOUSE.id,
       listings: [],
       wants: DEFAULT_WANTS,
@@ -306,15 +311,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const exportBackup = () => {
-    exportDataAsJson(stored);
+    exportDataAsJson({...stored,activeListingId:activeListingId??undefined,secondaryListingId:secondaryListingId??undefined});
   };
 
   const importBackup = (jsonStr: string) => {
     const validated = validateImportData(jsonStr);
     setStored(validated);
-    if (validated.listings.length > 0) {
-      setActiveListingId(validated.listings[0].id);
-    }
+    setActiveListingId(validated.listings.find(p=>p.id===validated.activeListingId)?.id??validated.listings[0]?.id??null);
+    setSecondaryListingId(validated.secondaryListingId??null);
   };
 
   const dismissHashNotification = () => {

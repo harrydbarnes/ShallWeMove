@@ -24,6 +24,8 @@ export function parseCopiedText(rawText: string, source: Property['source'] = 'p
     priceQualifier = qualifierMatch[0];
   }
 
+  const range = rawText.match(/£[\d,]+\s*(?:to|[-–—])\s*£[\d,]+/i);
+  if (range) priceQualifier = [priceQualifier, range[0]].filter(Boolean).join(' ');
   summary.push({
     fieldName: 'price',
     label: 'Asking Price',
@@ -158,9 +160,9 @@ export function parseCopiedText(rawText: string, source: Property['source'] = 'p
     epcRating,
 
     propertyType,
-    bedrooms: bedrooms || 2, // fallback reasonable default for manual review
-    bathrooms: bathrooms || 1,
-    receptions: 1,
+    bedrooms,
+    bathrooms,
+    receptions: 0,
 
     keyFeatures,
     descriptionText,
@@ -172,7 +174,7 @@ export function parseCopiedText(rawText: string, source: Property['source'] = 'p
     hasDriveway: analysis.hasDriveway,
     hasEvCharger: analysis.hasEvCharger,
     gardenOrientation: analysis.gardenOrientation,
-    hasGarden: analysis.gardenOrientation !== 'none',
+    hasGarden: analysis.gardenOrientation !== 'none' && /\bgarden\b/i.test(descriptionText),
     hasPatioOrDecking: analysis.hasPatioOrDecking,
     hasOutbuilding: analysis.hasOutbuilding,
 

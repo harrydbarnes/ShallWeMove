@@ -75,3 +75,13 @@
     break-inside: avoid;
   }
 }
+
+.buyer{max-width:66rem;margin:auto;padding:0 1rem 3rem;color:#1c342f;background:#f6f8f5;min-height:100vh}
+.buyer>header,.buyer main>nav,.buyer header nav{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5rem}
+.buyer>header{padding:1rem 0;border-bottom:1px solid #b8c8c0}.buyer .brand{font-size:1.45rem;font-weight:800;color:#124c40}
+.buyer main{max-width:54rem;margin:2rem auto;outline:none}.buyer main section,.buyer main article,.buyer main aside{background:white;border:1px solid #cfdbd3;border-radius:1rem;padding:clamp(1rem,3vw,2rem);margin:.9rem 0}
+.buyer main h1{font-size:clamp(1.65rem,5vw,2.6rem);font-weight:750;line-height:1.15}.buyer main h2{font-size:1.35rem;font-weight:700;margin-top:.8rem}.buyer main h3,.buyer main b{font-weight:700}
+.buyer main p,.buyer main details,.buyer main nav{margin:.7rem 0}.buyer main label{display:grid;gap:.3rem;margin:.7rem 0;font-weight:600}
+.buyer main input,.buyer main textarea,.buyer main select{width:100%;min-width:0;border:1px solid #81958a;border-radius:.5rem;padding:.6rem;background:white;color:#1c342f;font-size:1rem}
+.buyer main button,.buyer>header button,.buyer summary{min-height:44px;padding:.55rem .8rem;margin:.15rem;border-radius:.5rem;background:#edf3ee;color:#174a3c;font-weight:600;cursor:pointer}.buyer button.primary{background:#145844;color:white}.buyer button:disabled{opacity:.55;cursor:default}
+.buyer main a{text-decoration:underline}.buyer .fields,.buyer .figures{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.65rem}.buyer .figures div{background:#e7f2eb;padding:1rem;border-radius:.7rem}.buyer .figures strong{display:block;font-size:1.5rem}.buyer footer{font-size:.875rem;margin:2rem 0}.buyer{overflow-wrap:anywhere}

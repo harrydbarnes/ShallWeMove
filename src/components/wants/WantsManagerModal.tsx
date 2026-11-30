@@ -84,7 +84,7 @@ export const WantsManagerModal: React.FC<WantsManagerModalProps> = ({ isOpen, on
             </div>
           </div>
           <button
-            onClick={onClose}
+            aria-label="Close priorities" onClick={onClose}
             className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
           >
             <X className="w-5 h-5" />
