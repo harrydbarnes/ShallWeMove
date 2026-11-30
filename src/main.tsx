@@ -6,8 +6,8 @@ import './index.css';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <AppProvider>
+    <React.Fragment>
       <App />
-    </AppProvider>
+    </React.Fragment>
   </React.StrictMode>
 );

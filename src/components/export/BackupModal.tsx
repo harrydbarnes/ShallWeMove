@@ -69,7 +69,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({ isOpen, onClose }) => 
               Backup & Restore (JSON)
             </h3>
           </div>
-          <button onClick={onClose} className="p-1 rounded text-slate-400 hover:text-slate-600">
+          <button aria-label="Close backup" onClick={onClose} className="p-1 rounded text-slate-400 hover:text-slate-600">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -100,11 +100,11 @@ export const BackupModal: React.FC<BackupModalProps> = ({ isOpen, onClose }) => 
               <span>Restore from Backup</span>
             </h4>
             <p className="text-slate-500 dark:text-slate-400 text-[11px]">
-              Select a previously exported JSON backup file or paste its contents below.
+              Restoring replaces the homes and settings in this browser. Download a backup first if you want to keep them.
             </p>
 
             <input
-              type="file"
+              aria-label="Restore backup file" type="file"
               accept=".json"
               onChange={handleFileUpload}
               className="block w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-200 dark:file:bg-slate-700 file:text-slate-700 dark:file:text-slate-200 hover:file:bg-slate-300"
@@ -112,7 +112,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({ isOpen, onClose }) => 
 
             <div className="pt-2">
               <textarea
-                rows={3}
+                aria-label="Backup contents" rows={3}
                 placeholder="Or paste backup JSON content directly here..."
                 value={importJsonText}
                 onChange={(e) => setImportJsonText(e.target.value)}

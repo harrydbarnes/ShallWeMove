@@ -240,7 +240,7 @@ export function parsePageModel(rawObj: unknown, source: Property['source'] = 'pa
   summary.push({
     fieldName: 'gardenOrientation',
     label: 'Garden Orientation',
-    status: analysis.gardenOrientation !== 'unknown' && analysis.gardenOrientation !== 'none' ? 'inferred' : 'missing',
+    status: analysis.gardenOrientation !== 'unknown' && analysis.gardenOrientation !== 'none' && /\bgarden\b/i.test(descriptionText + ' ' + rawKeyFeatures.join(' ')) ? 'inferred' : 'missing',
     evidence: analysis.gardenOrientationEvidence,
     source: 'text_analyser',
   });
@@ -363,7 +363,7 @@ export function parsePageModel(rawObj: unknown, source: Property['source'] = 'pa
     hasDriveway: analysis.hasDriveway,
     hasEvCharger: analysis.hasEvCharger,
     gardenOrientation: analysis.gardenOrientation,
-    hasGarden: analysis.gardenOrientation !== 'none',
+    hasGarden: analysis.gardenOrientation !== 'none' && /\bgarden\b/i.test(descriptionText + ' ' + rawKeyFeatures.join(' ')),
     hasPatioOrDecking: analysis.hasPatioOrDecking,
     hasOutbuilding: analysis.hasOutbuilding,
 

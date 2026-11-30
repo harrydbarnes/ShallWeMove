@@ -231,7 +231,7 @@ export function analysePropertyText(description: string, keyFeatures: string[] =
   const westFacingRegex = /\b(?:west(?:[- ]facing|erly)?(?: rear)? garden|west[- ]facing)\b/i;
   const eastFacingRegex = /\b(?:east(?:[- ]facing|erly)?(?: rear)? garden|east[- ]facing)\b/i;
   const northFacingRegex = /\b(?:north(?:[- ]facing|erly)?(?: rear)? garden|north[- ]facing)\b/i;
-  const noGardenRegex = /\b(?:no garden|communal grounds only|without garden)\b/i;
+  const noGardenRegex = /\b(?:no (?:private )?garden|communal grounds only|without (?:a )?garden)\b/i;
 
   if (combinedText.match(noGardenRegex)) {
     gardenOrientation = 'none';

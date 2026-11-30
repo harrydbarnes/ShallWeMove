@@ -124,7 +124,7 @@ export const CurrentHouseModal: React.FC<CurrentHouseModalProps> = ({ isOpen, on
         monthlyWater: waterMonthly,
         monthlyServiceCharge: serviceChargeMonthly,
         monthlyGroundRent: groundRentMonthly,
-        monthlyInsurance: 30,
+        monthlyInsurance: activeCurrentHouse.monthlyCosts.monthlyInsurance,
       },
       thingsWeLove: likesText.split('\n').map((l) => l.trim()).filter(Boolean),
       frustrations: frustrationsText.split('\n').map((f) => f.trim()).filter(Boolean),
@@ -170,7 +170,7 @@ export const CurrentHouseModal: React.FC<CurrentHouseModalProps> = ({ isOpen, on
             </div>
           </div>
           <button
-            onClick={onClose}
+            aria-label="Close current home" onClick={onClose}
             className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
           >
             <X className="w-5 h-5" />

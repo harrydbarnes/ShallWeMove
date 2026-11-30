@@ -24,6 +24,8 @@ export function parseCopiedText(rawText: string, source: Property['source'] = 'p
     priceQualifier = qualifierMatch[0];
   }
 
+  const range = rawText.match(/£[\d,]+\s*(?:to|[-–—])\s*£[\d,]+/i);
+  if (range) priceQualifier = [priceQualifier, range[0]].filter(Boolean).join(' ');
   summary.push({
     fieldName: 'price',
     label: 'Asking Price',
@@ -172,7 +174,7 @@ export function parseCopiedText(rawText: string, source: Property['source'] = 'p
     hasDriveway: analysis.hasDriveway,
     hasEvCharger: analysis.hasEvCharger,
     gardenOrientation: analysis.gardenOrientation,
-    hasGarden: analysis.gardenOrientation !== 'none',
+    hasGarden: analysis.gardenOrientation !== 'none' && /\bgarden\b/i.test(descriptionText),
     hasPatioOrDecking: analysis.hasPatioOrDecking,
     hasOutbuilding: analysis.hasOutbuilding,
 

@@ -78,5 +78,13 @@ export function validateImportData(rawJson: string): AppStoredData {
     throw new Error('File does not match the Shall We Move backup schema.');
   }
 
+  if(parsed.version !== 1 || !Array.isArray(parsed.commuteDestinations) ||
+    ![...parsed.listings,...parsed.currentHouses].every(h => h && typeof h.id === 'string' &&
+      typeof h.displayAddress === 'string' && typeof h.descriptionText === 'string' &&
+      ['keyFeatures','detectedFeatures','nearestStations','nearestSchools','extractionSummary'].every(k=>Array.isArray(h[k]))) ||
+    !parsed.currentHouses.every((h:CurrentHouseProfile)=>h.monthlyCosts && Array.isArray(h.thingsWeLove) && Array.isArray(h.frustrations)) ||
+    !parsed.wants.every((w:WantCriterion)=>w && typeof w.fieldKey === 'string' && typeof w.title === 'string')) {
+    throw new Error('Incomplete or unsupported backup. Your saved homes have been kept.');
+  }
   return parsed as AppStoredData;
 }

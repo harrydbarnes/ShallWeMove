@@ -1,311 +1,382 @@
-import React, { Suspense, useState } from 'react';
-import { useApp } from './context/AppContext';
-import { Header } from './components/layout/Header';
-import { Footer } from './components/layout/Footer';
-import { OnboardingWizard } from './components/onboarding/OnboardingWizard';
-import { AddListingModal } from './components/ingestion/AddListingModal';
-import { CurrentHouseModal } from './components/currentHouse/CurrentHouseModal';
-import { WantsManagerModal } from './components/wants/WantsManagerModal';
-import { ShareSummaryModal } from './components/export/ShareSummaryModal';
-import { BackupModal } from './components/export/BackupModal';
-import { PlannerHandoffModal } from './components/export/PlannerHandoffModal';
-
-import { VerdictPanel } from './components/comparison/VerdictPanel';
-import { SideBySideTable } from './components/comparison/SideBySideTable';
-import { SpaceComparison } from './components/comparison/SpaceComparison';
-import { WantsScorecard } from './components/comparison/WantsScorecard';
-import { MoneySection } from './components/comparison/MoneySection';
-import { LocationSection } from './components/comparison/LocationSection';
-import { RunningCostsSection } from './components/comparison/RunningCostsSection';
-import { FlagsSection } from './components/comparison/FlagsSection';
-import { ShortlistPage } from './components/shortlist/ShortlistPage';
-
-import { generateComparisonSummary } from './lib/scoring/comparisonSummary';
-import { SAMPLE_CURRENT_HOUSE } from './lib/parser/sampleListings';
-import { homeName } from './lib/utils/homePresentation';
-
-const HomesMapPage = React.lazy(() => import('./components/map/HomesMapPage').then((module) => ({ default: module.HomesMapPage })));
-import {
-  Sparkles,
-  Home,
-  Building,
-  PlusCircle,
-  Table,
-  Maximize2,
-  CheckSquare,
-  PoundSterling,
-  MapPin,
-  Flame,
-  Flag,
-  CheckCircle2,
-  X,
-} from 'lucide-react';
-
-export const App: React.FC = () => {
-  const {
-    activeCurrentHouse,
-    listings,
-    activeListing,
-    setActiveListingId,
-    wants,
-    onboardingCompleted,
-    urlHashImportNotification,
-    dismissHashNotification,
-    loadSampleData,
-  } = useApp();
-
-  const [viewMode, setViewMode] = useState<'comparison' | 'shortlist' | 'map'>('comparison');
-  const [activeTab, setActiveTab] = useState<
-    'table' | 'space' | 'scorecard' | 'money' | 'location' | 'running' | 'flags'
-  >('table');
-
-  // Modal open states
-  const [showAddListing, setShowAddListing] = useState(false);
-  const [showCurrentHouse, setShowCurrentHouse] = useState(false);
-  const [showWants, setShowWants] = useState(false);
-  const [showShareModal, setShowShareModal] = useState(false);
-  const [showBackupModal, setShowBackupModal] = useState(false);
-  const [showPlannerHandoff, setShowPlannerHandoff] = useState(false);
-
-  // Compute comparison summary for active listing
-  const comparisonSummary = activeListing
-    ? generateComparisonSummary(activeCurrentHouse, activeListing, wants)
-    : null;
-  const usingExampleHome =
-    activeCurrentHouse.id === SAMPLE_CURRENT_HOUSE.id &&
-    activeCurrentHouse.displayAddress === SAMPLE_CURRENT_HOUSE.displayAddress &&
-    activeCurrentHouse.estimatedCurrentValue === SAMPLE_CURRENT_HOUSE.estimatedCurrentValue;
-
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { AppProvider, useApp } from "./context/AppContext";
+import { PlannerHandoffModal } from "./components/export/PlannerHandoffModal";
+import { HomeEditor } from "./buyer/HomeEditor";
+import { Costs, money } from "./buyer/Costs";
+import { Property } from "./types/property";
+import { homeName } from "./lib/utils/homePresentation";
+import { calculateFitScore } from "./lib/scoring/fitScore";
+import { generateAgentQuestions } from "./lib/analyser/agentQuestions";
+import { CurrentHouseModal } from "./components/currentHouse/CurrentHouseModal";
+import { WantsManagerModal } from "./components/wants/WantsManagerModal";
+import { BackupModal } from "./components/export/BackupModal";
+import { SAMPLE_CURRENT_HOUSE } from "./lib/parser/sampleListings";
+const MapPage = lazy(() =>
+  import("./components/map/HomesMapPage").then((m) => ({
+    default: m.HomesMapPage,
+  })),
+);
+const pages = [
+  "shortlist",
+  "add",
+  "edit",
+  "compare",
+  "costs",
+  "viewing",
+  "map",
+] as const;
+type Page = (typeof pages)[number];
+function route(): Page {
+  const value = location.hash.slice(1) as Page;
+  return pages.includes(value) ? value : "shortlist";
+}
+export function App() {
+  const [example, setExample] = useState(false);
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 transition-colors">
-      {/* Top Header */}
-      <Header
-        onOpenAddListing={() => setShowAddListing(true)}
-        onOpenCurrentHouse={() => setShowCurrentHouse(true)}
-        onOpenWants={() => setShowWants(true)}
-        onOpenShareModal={() => setShowShareModal(true)}
-        onOpenBackupModal={() => setShowBackupModal(true)}
-        viewMode={viewMode}
-        setViewMode={setViewMode}
+    <AppProvider key={String(example)} example={example}>
+      <Journey
+        example={example}
+        toggle={() => {
+          history.replaceState(null, "", location.pathname);
+          setExample(!example);
+        }}
       />
-
-      {/* Bookmarklet Transfer Toast Notification */}
-      {urlHashImportNotification && (
-        <div className="bg-emerald-600 text-white px-4 py-3 shadow-md transition">
-          <div className="max-w-7xl mx-auto flex items-center justify-between text-xs sm:text-sm font-semibold">
-            <div className="flex items-center space-x-2">
-              <CheckCircle2 className="w-5 h-5" />
-              <span>{urlHashImportNotification}</span>
-            </div>
-            <button
-              onClick={dismissHashNotification}
-              className="p-1 text-white/80 hover:text-white"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Main Content Area */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-10">
-        {/* Onboarding Wizard for first-time visitors */}
-        {usingExampleHome && listings.length > 0 && (
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-950 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-100">
-            <p><strong>Example current home.</strong> The Oxford address and financial figures are sample data. Replace them before relying on a comparison.</p>
-            <button onClick={() => setShowCurrentHouse(true)} className="font-semibold underline underline-offset-2 hover:no-underline">Enter my home</button>
-          </div>
+    </AppProvider>
+  );
+}
+function Journey({
+  example,
+  toggle,
+}: {
+  example: boolean;
+  toggle: () => void;
+}) {
+  const app = useApp();
+  const home = app.activeListing;
+  const [page, setPage] = useState<Page>(route);
+  const [modal, setModal] = useState("");
+  const [other, setOther] = useState("");
+  const main = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const update = () => {
+      setPage(route());
+      main.current?.focus();
+      window.scrollTo(0, 0);
+    };
+    window.addEventListener("hashchange", update);
+    return () => window.removeEventListener("hashchange", update);
+  }, []);
+  const go = (p: Page) => {
+    location.hash = p;
+    setPage(p);
+  };
+  const open = (p: Property, target: Page) => {
+    app.setActiveListingId(p.id);
+    go(target);
+  };
+  const current = app.currentHouses.find(
+    (p) => p.id === app.activeCurrentHouse.id,
+  );
+  const legacyExample =
+    !example &&
+    current?.id === SAMPLE_CURRENT_HOUSE.id &&
+    current.displayAddress === SAMPLE_CURRENT_HOUSE.displayAddress &&
+    current.estimatedCurrentValue ===
+      SAMPLE_CURRENT_HOUSE.estimatedCurrentValue;
+  const own = current && !legacyExample ? current : undefined;
+  const candidates = [
+    ...(own ? [own] : []),
+    ...app.listings.filter((p) => p.id !== home?.id),
+  ];
+  const second = candidates.find((p) => p.id === other) ?? candidates[0];
+  const ranked = app.listings
+    .map((p) => ({ p, score: calculateFitScore(p, app.wants) }))
+    .sort(
+      (a, b) =>
+        Number(a.score.isDealBreakerHit) - Number(b.score.isDealBreakerHit) ||
+        b.score.overallScore - a.score.overallScore,
+    );
+  const btn = (label: string, action: () => void) => (
+    <button onClick={action}>{label}</button>
+  );
+  return (
+    <div className="buyer">
+      <header>
+        <a className="brand" href="#shortlist">
+          Shall We Move?
+        </a>
+        <nav>
+          {btn("Shortlist", () => go("shortlist"))}
+          {btn("Map & sold prices", () => go("map"))}
+          {!example && btn("Backup & restore", () => setModal("backup"))}
+        </nav>
+      </header>
+      <main tabIndex={-1} ref={main}>
+        {example && (
+          <aside>
+            Example workspace · Changes are temporary.{" "}
+            {btn("Return to my homes", toggle)}
+          </aside>
         )}
-
-        {/* View Mode: SHORTLIST */}
-        {viewMode === 'map' && <Suspense fallback={<p className="py-12 text-center text-sm text-slate-600 dark:text-slate-300">Loading map…</p>}><HomesMapPage onCompare={(id) => { setActiveListingId(id); setViewMode('comparison'); }} /></Suspense>}
-        {viewMode === 'shortlist' && (
-          <ShortlistPage
-            onOpenAddListing={() => setShowAddListing(true)}
-            onSelectListingForComparison={(id) => {
-              setActiveListingId(id);
-              setViewMode('comparison');
+        {page === "add" || (page === "edit" && home) ? (
+          <HomeEditor
+            key={page + (page === "edit" ? home?.id : "")}
+            home={page === "edit" ? (home ?? undefined) : undefined}
+            homes={app.listings}
+            open={(p) => open(p, "edit")}
+            save={(p) => {
+              app.addListing(p);
+              go("compare");
             }}
           />
-        )}
-
-        {/* View Mode: COMPARISON */}
-        {viewMode === 'comparison' && (
-          <>
-            {/* Empty State when no listings exist */}
-            {!activeListing || listings.length === 0 ? (
-              <div className="text-center py-20 px-4 bg-white dark:bg-slate-850 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm max-w-2xl mx-auto space-y-4">
-                <div className="w-16 h-16 mx-auto rounded-2xl bg-brand-50 dark:bg-brand-950 text-brand-600 dark:text-brand-400 flex items-center justify-center shadow-lg shadow-brand-500/10">
-                  <Building className="w-8 h-8" />
-                </div>
-                <h2 className="text-xl font-bold text-slate-900 dark:text-white">
-                  Which home are you considering?
-                </h2>
-                <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto leading-relaxed">
-                  Add a home you are considering, then compare its space, costs and fit with your current home.
+        ) : page === "map" ? (
+          <Suspense fallback={<p>Loading map…</p>}>
+            <MapPage
+              onCompare={(id) => {
+                app.setActiveListingId(id);
+                go("compare");
+              }}
+            />
+          </Suspense>
+        ) : !home || page === "shortlist" ? (
+          <section>
+            <h1>
+              {ranked.length
+                ? "Your shortlist"
+                : "Which home are you considering?"}
+            </h1>
+            <p>
+              {ranked.length
+                ? "Homes with confirmed deal-breakers come last. Within each group, confirmed priorities earn points according to their importance. Equal scores share a rank."
+                : "Start with a Rightmove or Zoopla advert. Save what you know and compare the details as you go."}
+            </p>
+            <button className="primary" onClick={() => go("add")}>
+              Add a property
+            </button>{" "}
+            {!example && btn("Try an example", toggle)}
+            {ranked.length > 0 &&
+              btn("Set priorities", () => setModal("wants"))}
+            {ranked.map(({ p, score }) => (
+              <article key={p.id}>
+                <h2>{homeName(p)}</h2>
+                <p>
+                  {p.price ? money(p.price) : "Price to confirm"} ·{" "}
+                  {score.evaluations.filter((e) => e.status === "met").length}{" "}
+                  priorities met ·{" "}
+                  {
+                    score.evaluations.filter((e) => e.status === "unknown")
+                      .length
+                  }{" "}
+                  to check
                 </p>
-
-                <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
-                  <button
-                    onClick={() => setShowAddListing(true)}
-                    className="w-full sm:w-auto px-6 py-2.5 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-xs font-semibold shadow-sm transition flex items-center justify-center space-x-2"
-                  >
-                    <PlusCircle className="w-4 h-4" />
-                    <span>Add a property</span>
-                  </button>
-
-                  <button
-                    onClick={loadSampleData}
-                    className="w-full sm:w-auto px-6 py-2.5 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 rounded-xl text-xs font-semibold transition flex items-center justify-center space-x-2"
-                  >
-                    <Sparkles className="w-4 h-4" />
-                    <span>Explore example homes</span>
-                  </button>
-                </div>
-              </div>
+                {btn("Compare", () => open(p, "compare"))}
+                {btn("Edit", () => open(p, "edit"))}
+                {btn("Duplicate", () => {
+                  app.addListing({
+                    ...p,
+                    id: crypto.randomUUID(),
+                    nickname: homeName(p) + " (copy)",
+                    url: undefined,
+                  });
+                })}
+                {btn("Remove", () => {
+                  if (confirm("Remove " + homeName(p) + " from this browser?"))
+                    app.deleteListing(p.id);
+                })}
+              </article>
+            ))}
+          </section>
+        ) : (
+          <>
+            <h2>{homeName(home)}</h2>
+            <nav>
+              {btn("Compare homes", () => go("compare"))}
+              {btn("Moving costs", () => go("costs"))}
+              {btn("Viewing questions", () => go("viewing"))}
+              {btn("Edit property", () => go("edit"))}
+              {btn("Home Move Planner", () => setModal("planner"))}
+            </nav>
+            {page === "costs" ? (
+              <Costs home={home} current={own} save={app.updateListing} />
+            ) : page === "viewing" ? (
+              <section>
+                <h1>Viewing questions</h1>
+                {generateAgentQuestions(home).map((q) => (
+                  <article key={q.id}>{q.question}</article>
+                ))}
+                <label>
+                  Your viewing notes
+                  <textarea
+                    aria-label="Your viewing notes"
+                    value={home.viewingNotes ?? ""}
+                    onChange={(e) =>
+                      app.updateListing({
+                        ...home,
+                        viewingNotes: e.target.value,
+                      })
+                    }
+                  />
+                </label>
+              </section>
             ) : (
-              /* Active Comparison View */
-              <div className="space-y-4">
-                <div className="flex flex-wrap items-end justify-between gap-2">
-                  <div>
-                    <p className="text-sm font-medium text-slate-600 dark:text-slate-300">Comparing with {activeCurrentHouse.profileName || activeCurrentHouse.displayAddress}</p>
-                    <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-3xl">{homeName(activeListing)}</h1>
-                    {activeListing.nickname && <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{activeListing.displayAddress}</p>}
-                    {activeListing.source === 'sample' && <p className="mt-1 text-sm font-medium text-amber-800 dark:text-amber-300">Sample listing for exploring the app</p>}
-                  </div>
-                  <div className="flex flex-wrap items-center gap-3">
-                    <button type="button" onClick={() => setShowPlannerHandoff(true)} className="rounded-lg border border-brand-300 bg-white px-3 py-2 text-sm font-bold text-brand-800 hover:bg-brand-50 dark:border-brand-700 dark:bg-slate-800 dark:text-brand-200 dark:hover:bg-slate-700">Use in Home Move Planner</button>
-                  </div>
-                </div>
-                {/* 1. Scannable Top Verdict Panel */}
-                {comparisonSummary && <VerdictPanel summary={comparisonSummary} />}
-
-                {/* 2. Deep-Dive Section Navigation Tabs */}
-                <div className="bg-slate-200/60 dark:bg-slate-800/70 p-1.5 rounded-2xl border border-slate-300/50 dark:border-slate-700/60 shadow-inner overflow-x-auto">
-                  <div className="flex space-x-1.5 min-w-max">
-                    <button
-                      onClick={() => setActiveTab('table')}
-                      className={`flex items-center space-x-2 px-4 py-2 rounded-xl text-xs transition-all active:scale-[0.98] ${
-                        activeTab === 'table'
-                          ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm font-bold ring-1 ring-black/5 dark:ring-white/10'
-                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-white/50 dark:hover:bg-slate-750 font-medium'
-                      }`}
+              <section>
+                <h1>Compare homes</h1>
+                {btn("Set priorities", () => setModal("wants"))}
+                {btn("Your current home", () => setModal("current"))}
+                {app.currentHouses.length > 1 && (
+                  <label>
+                    Current home profile
+                    <select
+                      aria-label="Current home profile"
+                      value={app.activeCurrentHouse.id}
+                      onChange={(e) =>
+                        app.setActiveCurrentHouseId(e.target.value)
+                      }
                     >
-                      <Table className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400" />
-                      <span>Overview & Specs</span>
-                    </button>
-
-                    <button
-                      onClick={() => setActiveTab('space')}
-                      className={`flex items-center space-x-2 px-4 py-2 rounded-xl text-xs transition-all active:scale-[0.98] ${
-                        activeTab === 'space'
-                          ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm font-bold ring-1 ring-black/5 dark:ring-white/10'
-                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-white/50 dark:hover:bg-slate-750 font-medium'
-                      }`}
-                    >
-                      <Maximize2 className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400" />
-                      <span>Space & Floorplans</span>
-                    </button>
-
-                    <button
-                      onClick={() => setActiveTab('scorecard')}
-                      className={`flex items-center space-x-2 px-4 py-2 rounded-xl text-xs transition-all active:scale-[0.98] ${
-                        activeTab === 'scorecard'
-                          ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm font-bold ring-1 ring-black/5 dark:ring-white/10'
-                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-white/50 dark:hover:bg-slate-750 font-medium'
-                      }`}
-                    >
-                      <CheckSquare className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400" />
-                      <span>Wants Scorecard</span>
-                      {comparisonSummary && (
-                        <span className="px-1.5 py-0.2 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 text-[10px] font-bold">
-                          {comparisonSummary.fitScore.mustHavesMetCount}/{comparisonSummary.fitScore.mustHavesTotalCount}
-                        </span>
-                      )}
-                    </button>
-
-                    <button
-                      onClick={() => setActiveTab('money')}
-                      className={`flex items-center space-x-2 px-4 py-2 rounded-xl text-xs transition-all active:scale-[0.98] ${
-                        activeTab === 'money'
-                          ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm font-bold ring-1 ring-black/5 dark:ring-white/10'
-                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-white/50 dark:hover:bg-slate-750 font-medium'
-                      }`}
-                    >
-                      <PoundSterling className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400" />
-                      <span>Money & SDLT</span>
-                    </button>
-
-                    <button
-                      onClick={() => setActiveTab('location')}
-                      className={`flex items-center space-x-2 px-4 py-2 rounded-xl text-xs transition-all active:scale-[0.98] ${
-                        activeTab === 'location'
-                          ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm font-bold ring-1 ring-black/5 dark:ring-white/10'
-                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-white/50 dark:hover:bg-slate-750 font-medium'
-                      }`}
-                    >
-                      <MapPin className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400" />
-                      <span>Location & Commute</span>
-                    </button>
-
-                    <button
-                      onClick={() => setActiveTab('running')}
-                      className={`flex items-center space-x-2 px-4 py-2 rounded-xl text-xs transition-all active:scale-[0.98] ${
-                        activeTab === 'running'
-                          ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm font-bold ring-1 ring-black/5 dark:ring-white/10'
-                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-white/50 dark:hover:bg-slate-750 font-medium'
-                      }`}
-                    >
-                      <Flame className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400" />
-                      <span>Running Costs</span>
-                    </button>
-
-                    <button
-                      onClick={() => setActiveTab('flags')}
-                      className={`flex items-center space-x-2 px-4 py-2 rounded-xl text-xs transition-all active:scale-[0.98] ${
-                        activeTab === 'flags'
-                          ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm font-bold ring-1 ring-black/5 dark:ring-white/10'
-                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-white/50 dark:hover:bg-slate-750 font-medium'
-                      }`}
-                    >
-                      <Flag className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400" />
-                      <span>Red & Green Flags</span>
-                    </button>
-                  </div>
-                </div>
-
-                {/* 3. Tab Content */}
-                {comparisonSummary && (
-                  <div>
-                    {activeTab === 'table' && <SideBySideTable summary={comparisonSummary} />}
-                    {activeTab === 'space' && <SpaceComparison summary={comparisonSummary} />}
-                    {activeTab === 'scorecard' && <WantsScorecard summary={comparisonSummary} />}
-                    {activeTab === 'money' && <MoneySection summary={comparisonSummary} />}
-                    {activeTab === 'location' && <LocationSection summary={comparisonSummary} />}
-                    {activeTab === 'running' && <RunningCostsSection summary={comparisonSummary} />}
-                    {activeTab === 'flags' && <FlagsSection summary={comparisonSummary} />}
-                  </div>
+                      {app.currentHouses.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.profileName}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
                 )}
-              </div>
+                {btn("Add another property", () => go("add"))}
+                {second && (
+                  <label>
+                    Compare with
+                    <select
+                      aria-label="Compare with"
+                      value={second.id}
+                      onChange={(e) => setOther(e.target.value)}
+                    >
+                      {candidates.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {homeName(p)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                {!second && (
+                  <p>
+                    Add your current home or another property to see them side
+                    by side.
+                  </p>
+                )}
+                {app.wants
+                  .filter((w) => w.importance !== "dont_care")
+                  .sort(
+                    (a, b) =>
+                      [
+                        "deal_breaker",
+                        "must_have",
+                        "important",
+                        "nice_to_have",
+                      ].indexOf(a.importance) -
+                      [
+                        "deal_breaker",
+                        "must_have",
+                        "important",
+                        "nice_to_have",
+                      ].indexOf(b.importance),
+                  )
+                  .map((w) => (
+                    <article key={w.id}>
+                      <h3>{w.title}</h3>
+                      <small>{w.importance.replace(/_/g, " ")}</small>
+                      <div className="fields">
+                        {[home, ...(second ? [second] : [])].map((p) => {
+                          const e = calculateFitScore(p, [w]).evaluations[0];
+                          return (
+                            <div key={p.id}>
+                              <b>{homeName(p)}</b>
+                              <p>
+                                {e.status === "unknown"
+                                  ? "Ask at viewing"
+                                  : e.detail}
+                              </p>
+                              {e.evidence && <q>{e.evidence}</q>}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </article>
+                  ))}
+                <h2>Property details</h2>
+                <div className="fields">
+                  {[home, ...(second ? [second] : [])].map((p) => (
+                    <article key={p.id}>
+                      <h3>{homeName(p)}</h3>
+                      <p>{p.displayAddress}</p>
+                      <p>{p.price ? money(p.price) : "Price to confirm"}</p>
+                      <p>
+                        Bedrooms: {p.bedrooms || "To confirm"} · Bathrooms:{" "}
+                        {p.bathrooms || "To confirm"}
+                      </p>
+                      <p>
+                        Tenure: {p.tenure} · EPC: {p.epcRating}
+                      </p>
+                      {p.floorAreaSqFt && <p>{p.floorAreaSqFt} sq ft</p>}
+                      {p.detectedFeatures
+                        .filter((f) => f.evidence)
+                        .map((f) => (
+                          <p key={f.key}>
+                            <b>{f.label}</b> <q>{f.evidence}</q>
+                          </p>
+                        ))}
+                    </article>
+                  ))}
+                </div>
+              </section>
             )}
           </>
         )}
+        <footer>
+          Homes, finances and notes stay in this browser. Download a backup
+          before clearing browser data. Opening the map loads map tiles.
+          Location and sold-price searches send location details to public data
+          services.
+        </footer>
       </main>
-
-      {/* Footer */}
-      <Footer />
-
-      {/* Modals */}
-      {showAddListing && <AddListingModal isOpen={showAddListing} onClose={() => setShowAddListing(false)} />}
-      {showCurrentHouse && <CurrentHouseModal isOpen={showCurrentHouse} onClose={() => setShowCurrentHouse(false)} />}
-      <WantsManagerModal isOpen={showWants} onClose={() => setShowWants(false)} />
-      <ShareSummaryModal
-        isOpen={showShareModal}
-        onClose={() => setShowShareModal(false)}
-        summary={comparisonSummary}
-      />
-      <BackupModal isOpen={showBackupModal} onClose={() => setShowBackupModal(false)} />
-      {showPlannerHandoff && <PlannerHandoffModal listing={activeListing} onClose={() => setShowPlannerHandoff(false)} />}
+      {modal && (
+        <Dialog close={() => setModal("")} name={modal}>
+          {modal === "planner" && (
+            <PlannerHandoffModal listing={home} onClose={() => setModal("")} />
+          )}
+          {modal === "current" && (
+            <CurrentHouseModal isOpen onClose={() => setModal("")} />
+          )}
+          {modal === "wants" && (
+            <WantsManagerModal isOpen onClose={() => setModal("")} />
+          )}
+          {modal === "backup" && (
+            <BackupModal isOpen onClose={() => setModal("")} />
+          )}
+        </Dialog>
+      )}
     </div>
   );
-};
+}
+
+function Dialog({
+  children,
+  close,
+  name,
+}: {
+  children: React.ReactNode;
+  close: () => void;
+  name: string;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = ref.current;
+    dialog?.showModal();
+    return () => dialog?.close();
+  }, []);
+  return (
+    <dialog ref={ref} aria-label={name} onCancel={close}>
+      {children}
+    </dialog>
+  );
+}
