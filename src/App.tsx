@@ -97,7 +97,14 @@ function Journey({
         b.score.overallScore - a.score.overallScore,
     );
   const btn = (label: string, action: () => void) => (
-    <button onClick={action}>{label}</button>
+    <button
+      onClick={(event) => {
+        event.currentTarget.focus();
+        action();
+      }}
+    >
+      {label}
+    </button>
   );
   return (
     <div className="buyer">
@@ -371,8 +378,12 @@ function Dialog({
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialog = ref.current;
+    const trigger = document.activeElement;
     dialog?.showModal();
-    return () => dialog?.close();
+    return () => {
+      dialog?.close();
+      if (trigger instanceof HTMLElement) trigger.focus();
+    };
   }, []);
   return (
     <dialog ref={ref} aria-label={name} onCancel={close}>

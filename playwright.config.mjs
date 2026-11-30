@@ -14,6 +14,14 @@ export default defineConfig({
       name: "Desktop Chromium",
       use: { viewport: { width: 1280, height: 800 } },
     },
+    ...(process.env.TEST_WEBKIT
+      ? [
+          {
+            name: "Mobile WebKit",
+            use: { ...devices["iPhone 13"], launchOptions: {} },
+          },
+        ]
+      : []),
     { name: "Mobile Chromium", use: { ...devices["Pixel 7"] } },
   ],
   webServer: process.env.SITE_URL

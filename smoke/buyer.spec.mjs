@@ -70,13 +70,11 @@ test("import, correct, compare, cost, return and restore", async ({ page }) => {
   const download = page.waitForEvent("download");
   await btn("Download JSON Backup").click();
   const backup = await fs.readFile(await (await download).path());
-  await page
-    .locator("input[type=file]")
-    .setInputFiles({
-      name: "homes.json",
-      mimeType: "application/json",
-      buffer: backup,
-    });
+  await page.locator("input[type=file]").setInputFiles({
+    name: "homes.json",
+    mimeType: "application/json",
+    buffer: backup,
+  });
   await expect(page.getByText("Backup restored successfully!")).toBeVisible();
   await page.reload();
   await expect(page.locator("main article")).toHaveCount(2);
