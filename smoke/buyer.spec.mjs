@@ -97,11 +97,17 @@ test("old browser data survives reload", async ({ page }) => {
       "utf8",
     ),
   );
-  await page.goto("./");
-  await page.evaluate(
-    ([key, old]) => localStorage.setItem(key, JSON.stringify(old)),
+  await page.addInitScript(
+    ([key, old]) => {
+      if (!sessionStorage.getItem("seeded")) {
+        localStorage.setItem(key, JSON.stringify(old));
+        sessionStorage.setItem("seeded", "yes");
+      }
+    },
     [key, old],
   );
+  await page.goto("./");
+  await expect(page.locator("main article")).toHaveCount(old.listings.length);
   await page.reload();
   await expect(page.locator("main article")).toHaveCount(old.listings.length);
   const saved = await page.evaluate(
@@ -143,4 +149,31 @@ test("keyboard, browser back, example isolation and duplicate management", async
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(button("Backup & restore")).toBeFocused();
+});
+
+test("compare with a current home and retain corrections on a second import", async ({
+  page,
+}) => {
+  const button = (name) => page.getByRole("button", { name, exact: true });
+  await page.goto("./");
+  await button("Add a property").click();
+  await page
+    .getByLabel("Listing description")
+    .fill("Hill Road, Exeter\n£350,000\n3 bedroom house");
+  await button("Read listing details").click();
+  await page.getByLabel("Bedrooms", { exact: true }).fill("4");
+  await button("Save property").click();
+  await button("Edit property").click();
+  await page
+    .getByLabel("Listing description")
+    .fill("Hill Road, Exeter\n£350,000\n3 bedroom house with a garden");
+  await button("Read listing details").click();
+  await expect(page.getByLabel("Bedrooms", { exact: true })).toHaveValue("4");
+  await button("Save property").click();
+  await button("Your current home").click();
+  await page.getByLabel("Profile Nickname").fill("Our rented home");
+  await button("Save Profile").click();
+  await expect(page.getByLabel("Compare with", { exact: true })).toContainText(
+    "Our rented home",
+  );
 });

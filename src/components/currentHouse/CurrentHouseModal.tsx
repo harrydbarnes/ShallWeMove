@@ -10,7 +10,7 @@ import {
   Check,
   Sparkles,
 } from 'lucide-react';
-import { useApp } from '../../context/AppContext';
+import { emptyHome, useApp } from '../../context/AppContext';
 import { CurrentHouseProfile } from '../../types/property';
 import { generateAutoSuggestions } from '../../lib/scoring/autoSuggestions';
 import { AddressSearchInput } from '../address/AddressSearchInput';
@@ -19,19 +19,21 @@ import { CurrentHouseRightmoveImport } from './CurrentHouseRightmoveImport';
 
 interface CurrentHouseModalProps {
   isOpen: boolean;
+  startBlank?:boolean;
   onClose: () => void;
 }
 
-export const CurrentHouseModal: React.FC<CurrentHouseModalProps> = ({ isOpen, onClose }) => {
+export const CurrentHouseModal: React.FC<CurrentHouseModalProps> = ({ isOpen, onClose, startBlank=false }) => {
   const {
     currentHouses,
-    activeCurrentHouse,
+    activeCurrentHouse: storedHome,
     updateCurrentHouse,
     addCurrentHouse,
     deleteCurrentHouse,
     applySuggestedWants,
   } = useApp();
 
+  const activeCurrentHouse = startBlank ? emptyHome : storedHome;
   const [activeSubTab, setActiveSubTab] = useState<'details' | 'finances' | 'likes_frustrations'>('details');
 
   // Form state initialized from activeCurrentHouse
@@ -238,10 +240,8 @@ export const CurrentHouseModal: React.FC<CurrentHouseModalProps> = ({ isOpen, on
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs">
                 <div>
-                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    Profile Nickname
-                  </label>
-                  <input
+                  <label htmlFor="current-profileName" className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Profile Nickname</label>
+                  <input id="current-profileName"
                     type="text"
                     value={profileName}
                     onChange={(e) => setProfileName(e.target.value)}
@@ -268,10 +268,8 @@ export const CurrentHouseModal: React.FC<CurrentHouseModalProps> = ({ isOpen, on
                 </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Property Type
-                </label>
-                <select
+                <label htmlFor="current-propertyType" className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Property Type</label>
+                <select id="current-propertyType"
                   value={propertyType}
                   onChange={(e) => setPropertyType(e.target.value as any)}
                   className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
@@ -285,10 +283,8 @@ export const CurrentHouseModal: React.FC<CurrentHouseModalProps> = ({ isOpen, on
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Tenure
-                </label>
-                <select
+                <label htmlFor="current-tenure" className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Tenure</label>
+                <select id="current-tenure"
                   value={tenure}
                   onChange={(e) => setTenure(e.target.value as any)}
                   className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
@@ -300,10 +296,8 @@ export const CurrentHouseModal: React.FC<CurrentHouseModalProps> = ({ isOpen, on
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Bedrooms
-                </label>
-                <input
+                <label htmlFor="current-bedrooms" className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Bedrooms</label>
+                <input id="current-bedrooms"
                   type="number"
                   min="0"
                   max="10"
@@ -314,10 +308,8 @@ export const CurrentHouseModal: React.FC<CurrentHouseModalProps> = ({ isOpen, on
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Bathrooms
-                </label>
-                <input
+                <label htmlFor="current-bathrooms" className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Bathrooms</label>
+                <input id="current-bathrooms"
                   type="number"
                   min="0"
                   max="10"
@@ -328,10 +320,8 @@ export const CurrentHouseModal: React.FC<CurrentHouseModalProps> = ({ isOpen, on
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Floor Area (sq ft)
-                </label>
-                <input
+                <label htmlFor="current-floorAreaSqFt" className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Floor Area (sq ft)</label>
+                <input id="current-floorAreaSqFt"
                   type="number"
                   value={floorAreaSqFt}
                   onChange={(e) => setFloorAreaSqFt(e.target.value ? parseInt(e.target.value, 10) : '')}
@@ -340,10 +330,8 @@ export const CurrentHouseModal: React.FC<CurrentHouseModalProps> = ({ isOpen, on
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Parking Spaces (Off-street)
-                </label>
-                <input
+                <label htmlFor="current-parkingSpaces" className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Parking Spaces (Off-street)</label>
+                <input id="current-parkingSpaces"
                   type="number"
                   min="0"
                   max="10"
@@ -354,10 +342,8 @@ export const CurrentHouseModal: React.FC<CurrentHouseModalProps> = ({ isOpen, on
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Garden Orientation
-                </label>
-                <select
+                <label htmlFor="current-gardenOrientation" className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Garden Orientation</label>
+                <select id="current-gardenOrientation"
                   value={gardenOrientation}
                   onChange={(e) => setGardenOrientation(e.target.value as any)}
                   className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
@@ -372,10 +358,8 @@ export const CurrentHouseModal: React.FC<CurrentHouseModalProps> = ({ isOpen, on
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Loft Status
-                </label>
-                <select
+                <label htmlFor="current-loftStatus" className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Loft Status</label>
+                <select id="current-loftStatus"
                   value={loftStatus}
                   onChange={(e) => setLoftStatus(e.target.value as any)}
                   className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
@@ -394,10 +378,8 @@ export const CurrentHouseModal: React.FC<CurrentHouseModalProps> = ({ isOpen, on
             <div className="space-y-4 text-xs">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
-                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    Estimated Current Market Value (£)
-                  </label>
-                  <input
+                  <label htmlFor="current-estimatedValue" className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Estimated Current Market Value (£)</label>
+                  <input id="current-estimatedValue"
                     type="number"
                     step="5000"
                     value={estimatedValue}
@@ -440,8 +422,8 @@ export const CurrentHouseModal: React.FC<CurrentHouseModalProps> = ({ isOpen, on
               </h4>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="block font-medium text-slate-500 mb-1">Mortgage / Rent (£/mo)</label>
-                  <input
+                  <label htmlFor="current-mortgageMonthly" className="block font-medium text-slate-500 mb-1">Mortgage / Rent (£/mo)</label>
+                  <input id="current-mortgageMonthly"
                     type="number"
                     value={mortgageMonthly}
                     onChange={(e) => setMortgageMonthly(parseInt(e.target.value, 10) || 0)}
@@ -449,8 +431,8 @@ export const CurrentHouseModal: React.FC<CurrentHouseModalProps> = ({ isOpen, on
                   />
                 </div>
                 <div>
-                  <label className="block font-medium text-slate-500 mb-1">Council Tax (£/mo)</label>
-                  <input
+                  <label htmlFor="current-councilTaxMonthly" className="block font-medium text-slate-500 mb-1">Council Tax (£/mo)</label>
+                  <input id="current-councilTaxMonthly"
                     type="number"
                     value={councilTaxMonthly}
                     onChange={(e) => setCouncilTaxMonthly(parseInt(e.target.value, 10) || 0)}
@@ -458,8 +440,8 @@ export const CurrentHouseModal: React.FC<CurrentHouseModalProps> = ({ isOpen, on
                   />
                 </div>
                 <div>
-                  <label className="block font-medium text-slate-500 mb-1">Energy (Gas+Elec) (£/mo)</label>
-                  <input
+                  <label htmlFor="current-energyMonthly" className="block font-medium text-slate-500 mb-1">Energy (Gas+Elec) (£/mo)</label>
+                  <input id="current-energyMonthly"
                     type="number"
                     value={energyMonthly}
                     onChange={(e) => setEnergyMonthly(parseInt(e.target.value, 10) || 0)}
@@ -467,8 +449,8 @@ export const CurrentHouseModal: React.FC<CurrentHouseModalProps> = ({ isOpen, on
                   />
                 </div>
                 <div>
-                  <label className="block font-medium text-slate-500 mb-1">Water (£/mo)</label>
-                  <input
+                  <label htmlFor="current-waterMonthly" className="block font-medium text-slate-500 mb-1">Water (£/mo)</label>
+                  <input id="current-waterMonthly"
                     type="number"
                     value={waterMonthly}
                     onChange={(e) => setWaterMonthly(parseInt(e.target.value, 10) || 0)}
@@ -476,8 +458,8 @@ export const CurrentHouseModal: React.FC<CurrentHouseModalProps> = ({ isOpen, on
                   />
                 </div>
                 <div>
-                  <label className="block font-medium text-slate-500 mb-1">Service Charge (£/mo)</label>
-                  <input
+                  <label htmlFor="current-serviceChargeMonthly" className="block font-medium text-slate-500 mb-1">Service Charge (£/mo)</label>
+                  <input id="current-serviceChargeMonthly"
                     type="number"
                     value={serviceChargeMonthly}
                     onChange={(e) => setServiceChargeMonthly(parseInt(e.target.value, 10) || 0)}

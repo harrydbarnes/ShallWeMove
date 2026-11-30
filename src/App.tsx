@@ -80,9 +80,7 @@ function Journey({
   const legacyExample =
     !example &&
     current?.id === SAMPLE_CURRENT_HOUSE.id &&
-    current.displayAddress === SAMPLE_CURRENT_HOUSE.displayAddress &&
-    current.estimatedCurrentValue ===
-      SAMPLE_CURRENT_HOUSE.estimatedCurrentValue;
+    JSON.stringify(current) === JSON.stringify(SAMPLE_CURRENT_HOUSE);
   const own = current && !legacyExample ? current : undefined;
   const candidates = [
     ...(own ? [own] : []),
@@ -352,7 +350,11 @@ function Journey({
             <PlannerHandoffModal listing={home} onClose={() => setModal("")} />
           )}
           {modal === "current" && (
-            <CurrentHouseModal isOpen onClose={() => setModal("")} />
+            <CurrentHouseModal
+              startBlank={legacyExample}
+              isOpen
+              onClose={() => setModal("")}
+            />
           )}
           {modal === "wants" && (
             <WantsManagerModal isOpen onClose={() => setModal("")} />

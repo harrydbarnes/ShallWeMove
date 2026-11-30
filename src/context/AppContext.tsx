@@ -69,7 +69,7 @@ interface AppContextType {
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
-const emptyHome: CurrentHouseProfile = {
+export const emptyHome: CurrentHouseProfile = {
   ...parseListingInput('').property, id:'current', displayAddress:'', profileName:'Current home',
   isCurrentHouse:true, estimatedCurrentValue:0, outstandingMortgage:0, monthlyCosts:{
     monthlyMortgageOrRent:0,monthlyCouncilTax:0,monthlyEnergy:0,monthlyWater:0,monthlyServiceCharge:0,monthlyGroundRent:0,monthlyInsurance:0

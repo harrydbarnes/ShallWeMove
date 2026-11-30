@@ -1,7 +1,7 @@
 import { Property } from '../../types/property';
 
 export function homeName(property: Property): string {
-  return property.nickname?.trim() || property.displayAddress;
+  return property.nickname?.trim() || property.displayAddress || ('profileName' in property ? String(property.profileName) : 'Saved property');
 }
 
 export interface DataConfidence {

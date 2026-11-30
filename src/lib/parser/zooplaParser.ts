@@ -104,7 +104,7 @@ export function parseZoopla(input: string | ZooplaPayload, source: Property['sou
     floorAreaSqFt: areaMatch ? Number(areaMatch[1].replace(/,/g, '')) : undefined,
     floorAreaSqM: areaMatch ? Math.round(Number(areaMatch[1].replace(/,/g, '')) / 10.7639 * 10) / 10 : undefined,
     descriptionText: about,
-    hasGarden: /\bgarden\b/i.test(about),
+    hasGarden: base.hasGarden,
     extractionSummary: summary,
   };
 }
