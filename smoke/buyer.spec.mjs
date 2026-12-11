@@ -177,3 +177,21 @@ test("compare with a current home and retain corrections on a second import", as
     "Our rented home",
   );
 });
+
+test("manual price changes remain visible after reload", async ({ page }) => {
+  const button = (name) => page.getByRole("button", { name, exact: true });
+  await page.goto("./");
+  await button("Add a property").click();
+  await page.getByLabel("Name for this home").fill("Oak house");
+  await page.getByLabel("Purchase price (£)").fill("400000");
+  await button("Save property").click();
+  await button("Edit property").click();
+  await page.getByLabel("Purchase price (£)").fill("380000");
+  await button("Save property").click();
+  await button("Shortlist").click();
+  await expect(page.getByText(/Price down £20,000 \(5.0%\)/)).toBeVisible();
+  await page.reload();
+  await expect(page.getByText(/Price down £20,000 \(5.0%\)/)).toBeVisible();
+  await page.getByText("Saved price history").click();
+  await expect(page.getByText(/These are the prices recorded/)).toBeVisible();
+});

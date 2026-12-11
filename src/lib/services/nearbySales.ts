@@ -65,13 +65,15 @@ export async function fetchNearbySales(input: string, radius: number, years: num
   const key = `${postcode}:${radius}:${years}`;
   const cached = cache.get(key);
   if (!refresh && cached && Date.now() - Date.parse(cached.fetchedAt) < 60 * 60 * 1000) return cached;
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 45000);
+  // Keep a fallback for browsers without AbortSignal.timeout.
+  const controller = typeof AbortSignal.timeout === 'function' ? null : new AbortController();
+  const timer = controller ? setTimeout(() => controller.abort(), 45000) : undefined;
+  const signal = controller?.signal ?? AbortSignal.timeout(45000);
   try {
-    const lookup = await getJson(`https://api.postcodes.io/postcodes/${encodeURIComponent(postcode)}`, controller.signal);
+    const lookup = await getJson(`https://api.postcodes.io/postcodes/${encodeURIComponent(postcode)}`, signal);
     if (!lookup.result) throw new Error('This postcode could not be located.');
     if (!['England', 'Wales'].includes(lookup.result.country)) throw new Error('Land Registry sales cover England and Wales. Scotland and Northern Ireland need a different data source.');
-    const nearby = await getJson(`https://api.postcodes.io/postcodes/${encodeURIComponent(postcode)}/nearest?radius=${radius}&limit=100`, controller.signal);
+    const nearby = await getJson(`https://api.postcodes.io/postcodes/${encodeURIComponent(postcode)}/nearest?radius=${radius}&limit=100`, signal);
     const points: PostcodePoint[] = (nearby.result || []).filter((point: PostcodePoint) => ['England', 'Wales'].includes(point.country) && Number.isFinite(point.latitude) && Number.isFinite(point.longitude) && isUkPostcode(point.postcode));
     if (!points.length) throw new Error('No nearby postcodes were found. Try a different postcode.');
     const now = new Date();
@@ -92,7 +94,7 @@ SELECT ?sale ?price ?date ?postcode ?paon ?saon ?street ?town ?type ?newBuild ?c
  OPTIONAL { ?sale ppi:transactionCategory ?category } OPTIONAL { ?sale ppi:recordStatus ?status }
  FILTER(?date >= "${from}"^^xsd:date && ?date <= "${to}"^^xsd:date)
 } ORDER BY DESC(?date) LIMIT ${MAX_SALES + 1}`;
-    const data = await getJson(`https://landregistry.data.gov.uk/landregistry/query?output=json&query=${encodeURIComponent(query)}`, controller.signal);
+    const data = await getJson(`https://landregistry.data.gov.uk/landregistry/query?output=json&query=${encodeURIComponent(query)}`, signal);
     if (!Array.isArray(data.results?.bindings)) throw new Error('The sales service returned an unexpected response. Try again later.');
     const result: NearbySales = {
       postcode, radius, postcodeCount: points.length, coverageLimited: points.length === 100,
@@ -105,9 +107,9 @@ SELECT ?sale ?price ?date ?postcode ?paon ?saon ?street ?town ?type ?newBuild ?c
     cache.set(key, result);
     return result;
   } catch (error) {
-    if (controller.signal.aborted) throw new Error('The sales lookup timed out. Try a smaller area or try again later.');
+    if (signal.aborted) throw new Error('The sales lookup timed out. Try a smaller area or try again later.');
     throw error;
-  } finally { clearTimeout(timer); }
+  } finally { if (timer !== undefined) clearTimeout(timer); }
 }
 
 export function median(values: number[]): number | null {

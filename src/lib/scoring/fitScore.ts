@@ -110,8 +110,13 @@ export function evaluateCriterion(criterion: WantCriterion, property: Property):
       met = true;
       detail = `Matched keyword "${matchedKw}" in listing description.`;
       // Find sentence with keyword
-      const idx = textToSearch.indexOf(matchedKw);
-      evidence = property.descriptionText.slice(Math.max(0, idx - 40), Math.min(property.descriptionText.length, idx + 80)).trim();
+      const matchingFeature = property.keyFeatures.find((feature) => feature.toLowerCase().includes(matchedKw));
+      if (matchingFeature) {
+        evidence = matchingFeature;
+      } else {
+        const idx = property.descriptionText.toLowerCase().indexOf(matchedKw);
+        evidence = property.descriptionText.slice(Math.max(0, idx - 40), Math.min(property.descriptionText.length, idx + 80)).trim();
+      }
     } else {
       met = false;
       detail = `Could not find keywords ("${keywords.join(', ')}") in listing.`;
@@ -243,6 +248,8 @@ export function calculateFitScore(
     } else {
       plainEnglishVerdict = 'Scores lower than your current home against your stated priorities.';
     }
+  } else if (evaluations.some((evaluation) => evaluation.status === 'unknown')) {
+    plainEnglishVerdict = 'Some priorities are unconfirmed. Check the details before deciding.';
   } else {
     if (overallScore >= 80) {
       plainEnglishVerdict = 'Excellent fit across almost all your requirements.';

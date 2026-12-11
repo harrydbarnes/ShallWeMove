@@ -1,10 +1,11 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { AppProvider, useApp } from "./context/AppContext";
 import { PlannerHandoffModal } from "./components/export/PlannerHandoffModal";
-import { HomeEditor } from "./buyer/HomeEditor";
+import { HomeEditor, listingUrl } from "./buyer/HomeEditor";
 import { Costs, money } from "./buyer/Costs";
 import { Property } from "./types/property";
 import { homeName } from "./lib/utils/homePresentation";
+import { latestPriceChange } from "./buyer/priceHistory";
 import { calculateFitScore } from "./lib/scoring/fitScore";
 import { generateAgentQuestions } from "./lib/analyser/agentQuestions";
 import { CurrentHouseModal } from "./components/currentHouse/CurrentHouseModal";
@@ -152,7 +153,7 @@ function Journey({
             </h1>
             <p>
               {ranked.length
-                ? "Homes with confirmed deal-breakers come last. Within each group, confirmed priorities earn points according to their importance. Equal scores share a rank."
+                ? "Homes with confirmed deal-breakers come last. Scores reflect confirmed priorities, weighted by importance. Unconfirmed details earn no points yet."
                 : "Start with a Rightmove or Zoopla advert. Save what you know and compare the details as you go."}
             </p>
             <button className="primary" onClick={() => go("add")}>
@@ -166,6 +167,7 @@ function Journey({
                 <h2>{homeName(p)}</h2>
                 <p>
                   {p.price ? money(p.price) : "Price to confirm"} ·{" "}
+                  {score.overallScore}/100 confirmed fit ·{" "}
                   {score.evaluations.filter((e) => e.status === "met").length}{" "}
                   priorities met ·{" "}
                   {
@@ -174,6 +176,48 @@ function Journey({
                   }{" "}
                   to check
                 </p>
+                {latestPriceChange(p) &&
+                  (() => {
+                    const change = latestPriceChange(p)!;
+                    return (
+                      <p>
+                        {change.difference < 0 ? "Price down" : "Price up"}{" "}
+                        {money(Math.abs(change.difference))} (
+                        {change.percent.toFixed(1)}%) from{" "}
+                        {money(change.previous)}. Based on prices you saved.
+                      </p>
+                    );
+                  })()}
+                {p.priceHistory?.length > 1 && (
+                  <details>
+                    <summary>Saved price history</summary>
+                    <p>
+                      These are the prices recorded in this browser, not an
+                      automatic listing history.
+                    </p>
+                    <ul>
+                      {p.priceHistory.map((entry, index) => (
+                        <li key={index}>
+                          {money(entry.price)} · recorded{" "}
+                          {Number.isNaN(Date.parse(entry.date))
+                            ? "date unknown"
+                            : new Date(entry.date).toLocaleDateString("en-GB")}
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                )}
+                {p.url && listingUrl(p.url) && (
+                  <p>
+                    <a
+                      href={listingUrl(p.url)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Check original advert (opens a new tab)
+                    </a>
+                  </p>
+                )}
                 {btn("Compare", () => open(p, "compare"))}
                 {btn("Edit", () => open(p, "edit"))}
                 {btn("Duplicate", () => {
