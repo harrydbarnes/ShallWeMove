@@ -141,6 +141,10 @@ export function evaluateCriterion(criterion: WantCriterion, property: Property):
       met = val <= target;
       detail = `Has ${val} (target: maximum ${target}).`;
     }
+  } else if (criterion.fieldKey === 'chainStatus' && criterion.valueType === 'boolean') {
+    unknown = property.chainStatus === 'unknown';
+    met = property.chainStatus === 'chain_free' || property.chainStatus === 'no_onward_chain';
+    detail = unknown ? 'Chain status is unconfirmed.' : met ? 'No onward chain is recorded.' : 'A property chain is recorded.';
   } else if (criterion.valueType === 'boolean') {
     met = propValue === true;
     const feature = property.detectedFeatures.find((f) => f.key === criterion.fieldKey);
@@ -152,7 +156,7 @@ export function evaluateCriterion(criterion: WantCriterion, property: Property):
   }
 
   if (!met && (propValue === 'unknown' || propValue === 'not_mentioned' ||
-      (criterion.valueType === 'boolean' && !(criterion.fieldKey === 'hasGarden' && property.gardenOrientation === 'none')) ||
+      (criterion.valueType === 'boolean' && criterion.fieldKey !== 'chainStatus' && !(criterion.fieldKey === 'hasGarden' && property.gardenOrientation === 'none')) ||
       (propValue === 0 && ['bedrooms','bathrooms','parkingSpaces','price'].includes(criterion.fieldKey)) ||
       criterion.valueType === 'text_match')) {
     unknown = true;
@@ -189,6 +193,7 @@ export function calculateFitScore(
 
   let totalEarned = 0;
   let totalPossible = 0;
+  let knownPossible = 0;
   const dealBreakersTriggered: string[] = [];
 
   let mustHavesMetCount = 0;
@@ -198,6 +203,7 @@ export function calculateFitScore(
 
   for (const evalResult of evaluations) {
     totalPossible += evalResult.maxPoints;
+    if (evalResult.status !== 'unknown') knownPossible += evalResult.maxPoints;
     totalEarned += evalResult.pointsEarned;
 
     if (evalResult.importance === 'deal_breaker') {
@@ -217,7 +223,9 @@ export function calculateFitScore(
     }
   }
 
-  let overallScore = totalPossible > 0 ? Math.round((totalEarned / totalPossible) * 100) : 0;
+  const knownCount = evaluations.filter((evaluation) => evaluation.status !== 'unknown').length;
+  const coveragePercent = totalPossible > 0 ? Math.round(knownPossible / totalPossible * 100) : 0;
+  const overallScore = knownPossible > 0 ? Math.round((totalEarned / knownPossible) * 100) : 0;
 
   // If deal breaker is triggered, cap overall score or mark deal breaker
   const isDealBreakerHit = dealBreakersTriggered.length > 0;
@@ -226,18 +234,22 @@ export function calculateFitScore(
   let baselineScore: number | undefined;
   let scoreDelta: number | undefined;
 
-  if (baselineProperty) {
+  if (baselineProperty && totalPossible > 0 && knownPossible === totalPossible) {
     const baselineEvaluations = activeWants.map((w) => evaluateCriterion(w, baselineProperty));
     const baselineEarned = baselineEvaluations.reduce((acc, e) => acc + e.pointsEarned, 0);
     const baselinePossible = baselineEvaluations.reduce((acc, e) => acc + e.maxPoints, 0);
-    baselineScore = baselinePossible > 0 ? Math.round((baselineEarned / baselinePossible) * 100) : 0;
-    scoreDelta = overallScore - baselineScore;
+    if (baselinePossible > 0 && baselineEvaluations.every((evaluation) => evaluation.status !== 'unknown')) {
+      baselineScore = Math.round((baselineEarned / baselinePossible) * 100);
+      scoreDelta = overallScore - baselineScore;
+    }
   }
 
   // Generate plain English verdict
   let plainEnglishVerdict = '';
   if (isDealBreakerHit) {
     plainEnglishVerdict = `Deal breaker triggered: ${dealBreakersTriggered.join(', ')}. Not recommended.`;
+  } else if (!knownCount) {
+    plainEnglishVerdict = activeWants.length ? 'Not enough confirmed details to score this home.' : 'Set your priorities to score this home.';
   } else if (scoreDelta !== undefined) {
     if (scoreDelta >= 20) {
       plainEnglishVerdict = 'Substantial upgrade over your current home across major priorities.';
@@ -263,6 +275,9 @@ export function calculateFitScore(
   return {
     propertyId: property.id,
     overallScore,
+    knownCount,
+    totalCount: evaluations.length,
+    coveragePercent,
     baselineScore,
     scoreDelta,
     isDealBreakerHit,

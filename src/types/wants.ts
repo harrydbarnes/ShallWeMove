@@ -37,7 +37,10 @@ export interface WantEvaluation {
 
 export interface FitScoreResult {
   propertyId: string;
-  overallScore: number; // 0 - 100
+  overallScore: number; // 0 - 100 based only on known priorities; check knownCount before displaying
+  knownCount: number;
+  totalCount: number;
+  coveragePercent: number; // share of total priority weight that is known
   baselineScore?: number; // Current house score for comparison
   scoreDelta?: number; // New house score minus baseline
   isDealBreakerHit: boolean;

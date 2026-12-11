@@ -195,3 +195,80 @@ test("manual price changes remain visible after reload", async ({ page }) => {
   await page.getByText("Saved price history").click();
   await expect(page.getByText(/These are the prices recorded/)).toBeVisible();
 });
+
+test("compare selected sold prices and explain match coverage", async ({
+  page,
+}) => {
+  const button = (name) => page.getByRole("button", { name, exact: true });
+  let lookupCount = 0;
+  await page.route("https://api.postcodes.io/**", async (route) => {
+    lookupCount++;
+    const point = {
+      postcode: "CM1 1AA",
+      country: "England",
+      latitude: 51.74,
+      longitude: 0.47,
+      distance: 100,
+    };
+    await route.fulfill({
+      json: {
+        result: route.request().url().includes("/nearest") ? [point] : point,
+      },
+    });
+  });
+  await page.route("https://landregistry.data.gov.uk/**", async (route) => {
+    await route.fulfill({
+      json: {
+        results: {
+          bindings: [
+            {
+              sale: {
+                value:
+                  "http://landregistry.data.gov.uk/data/ppi/transaction/A/current",
+              },
+              price: { value: "380000" },
+              date: { value: "2026-01-01" },
+              postcode: { value: "CM1 1AA" },
+              paon: { value: "1" },
+              street: { value: "OAK ROAD" },
+              type: {
+                value: "http://landregistry.data.gov.uk/def/common/terraced",
+              },
+              category: {
+                value:
+                  "http://landregistry.data.gov.uk/def/ppi/standardPricePaidTransaction",
+              },
+            },
+          ],
+        },
+      },
+    });
+  });
+  await page.goto("./");
+  await button("Add a property").click();
+  await page.getByLabel("Name for this home").fill("Test home");
+  await page.getByLabel("Purchase price (£)").fill("400000");
+  await page.getByLabel("Postcode", { exact: true }).fill("CM1 1AA");
+  await button("Save property").click();
+  await expect(
+    page.getByRole("heading", { name: "Match breakdown" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText(/priorities need checking/).first(),
+  ).toBeVisible();
+  expect(lookupCount).toBe(0);
+  await page.getByLabel("Sale period").selectOption("1");
+  await button("Find nearby sales").click();
+  await page.getByLabel(/1, OAK ROAD/).check();
+  await expect(
+    page.getByText(/Asking price is £20,000 above this sale/),
+  ).toBeVisible();
+  await page.getByLabel("Property type").selectOption("detached");
+  await expect(page.getByText(/No sales match these filters/)).toBeVisible();
+  await expect(page.getByText(/Selected sales compared/)).toHaveCount(0);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+});

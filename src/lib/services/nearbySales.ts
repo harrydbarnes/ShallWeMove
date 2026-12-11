@@ -60,7 +60,7 @@ export function parseSaleBindings(bindings: Binding[], points: PostcodePoint[]):
 
 export async function fetchNearbySales(input: string, radius: number, years: number, refresh = false): Promise<NearbySales> {
   if (!isUkPostcode(input)) throw new Error('Enter a full UK postcode, such as OX4 1QZ.');
-  if (![250, 500, 1000].includes(radius) || ![2, 5].includes(years)) throw new Error('Choose a supported area and period.');
+  if (![250, 500, 1000].includes(radius) || ![1, 2, 5].includes(years)) throw new Error('Choose a supported area and period.');
   const postcode = formatUkPostcode(input);
   const key = `${postcode}:${radius}:${years}`;
   const cached = cache.get(key);

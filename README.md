@@ -16,6 +16,12 @@ The static site keeps the link and reads text locally. It cannot fetch a live ad
 
 When you edit a saved home's price, the shortlist shows the latest change and a history of prices recorded in this browser. These are your own observations, not a live feed: check the original advert for its current price. The history is included in your backup. For homes saved before this feature, the previous price is first recorded when you change it.
 
+### Comparing homes and nearby sales
+
+Match scores show the weighted share of known priorities that are met. Unconfirmed priorities are excluded, with separate counts and weighted coverage so a high score based on little evidence is clear. Confirmed deal breakers are flagged. No score is shown until a priority has a known result.
+
+From a home's comparison screen, search completed sales by postcode, distance and period. Filter by property type, then select sales to compare with the asking price. Results come from HM Land Registry for England and Wales, can be delayed or incomplete, and do not include bedrooms, floor area or condition. Distances use postcode centres. They are evidence to review, not a valuation. The postcode lookup only runs when requested.
+
 ### Moving costs
 
 The estimate covers straightforward residential purchases by UK-resident individuals in England or Northern Ireland. Choose the applicable tax situation. Wales, Scotland, non-resident surcharges, shared ownership, mixed use, new lease rent and special reliefs require a separate calculation. [HMRC guidance](https://www.gov.uk/stamp-duty-land-tax/residential-property-rates).

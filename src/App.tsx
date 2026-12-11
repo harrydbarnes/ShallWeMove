@@ -3,6 +3,8 @@ import { AppProvider, useApp } from "./context/AppContext";
 import { PlannerHandoffModal } from "./components/export/PlannerHandoffModal";
 import { HomeEditor, listingUrl } from "./buyer/HomeEditor";
 import { Costs, money } from "./buyer/Costs";
+import { ComparableSales } from "./buyer/ComparableSales";
+import { FitSummary } from "./buyer/FitSummary";
 import { Property } from "./types/property";
 import { homeName } from "./lib/utils/homePresentation";
 import { latestPriceChange } from "./buyer/priceHistory";
@@ -93,7 +95,9 @@ function Journey({
     .sort(
       (a, b) =>
         Number(a.score.isDealBreakerHit) - Number(b.score.isDealBreakerHit) ||
-        b.score.overallScore - a.score.overallScore,
+        Number(b.score.knownCount > 0) - Number(a.score.knownCount > 0) ||
+        b.score.overallScore - a.score.overallScore ||
+        b.score.coveragePercent - a.score.coveragePercent,
     );
   const btn = (label: string, action: () => void) => (
     <button
@@ -153,7 +157,7 @@ function Journey({
             </h1>
             <p>
               {ranked.length
-                ? "Homes with confirmed deal-breakers come last. Scores reflect confirmed priorities, weighted by importance. Unconfirmed details earn no points yet."
+                ? "Homes with confirmed deal-breakers come last. Match scores are based on known details, weighted by importance. Check the coverage before comparing scores."
                 : "Start with a Rightmove or Zoopla advert. Save what you know and compare the details as you go."}
             </p>
             <button className="primary" onClick={() => go("add")}>
@@ -165,17 +169,8 @@ function Journey({
             {ranked.map(({ p, score }) => (
               <article key={p.id}>
                 <h2>{homeName(p)}</h2>
-                <p>
-                  {p.price ? money(p.price) : "Price to confirm"} ·{" "}
-                  {score.overallScore}/100 confirmed fit ·{" "}
-                  {score.evaluations.filter((e) => e.status === "met").length}{" "}
-                  priorities met ·{" "}
-                  {
-                    score.evaluations.filter((e) => e.status === "unknown")
-                      .length
-                  }{" "}
-                  to check
-                </p>
+                <p>{p.price ? money(p.price) : "Price to confirm"}</p>
+                <FitSummary score={score} />
                 {latestPriceChange(p) &&
                   (() => {
                     const change = latestPriceChange(p)!;
@@ -313,6 +308,18 @@ function Journey({
                     by side.
                   </p>
                 )}
+                <h2>Match breakdown</h2>
+                <div className="fields">
+                  {[home, ...(second ? [second] : [])].map((property) => (
+                    <article key={property.id}>
+                      <h3>{homeName(property)}</h3>
+                      <FitSummary
+                        score={calculateFitScore(property, app.wants)}
+                      />
+                    </article>
+                  ))}
+                </div>
+                <ComparableSales key={home.id} home={home} />
                 {app.wants
                   .filter((w) => w.importance !== "dont_care")
                   .sort(

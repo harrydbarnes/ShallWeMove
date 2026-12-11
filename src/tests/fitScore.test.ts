@@ -42,10 +42,11 @@ describe('Fit Score and Wants Evaluation Engine', () => {
       },
     ];
 
-    // propVictorian: 3 beds (met: 5 pts), south garden (met: 3 pts), no ev charger (failed: 0 pts).
-    // total earned: 8 / 9 = ~89%
+    // Bedrooms and garden are confirmed, EV charging is unconfirmed and excluded.
     const score = calculateFitScore(propVictorian, wants);
-    expect(score.overallScore).toBe(89);
+    expect(score.overallScore).toBe(100);
+    expect(score.knownCount).toBe(2);
+    expect(score.coveragePercent).toBe(89);
     expect(score.isDealBreakerHit).toBe(false);
     expect(score.mustHavesMetCount).toBe(1);
     expect(score.mustHavesTotalCount).toBe(1);
@@ -85,13 +86,47 @@ describe('Fit Score and Wants Evaluation Engine', () => {
     const property = { ...propVictorian, hasGarden: false, gardenOrientation: 'unknown' as const };
     const result = calculateFitScore(property, [criterion]);
     expect(result.evaluations[0].status).toBe('unknown');
-    expect(result.plainEnglishVerdict).toContain('unconfirmed');
+    expect(result.plainEnglishVerdict).toContain('Not enough confirmed');
+    expect(result.knownCount).toBe(0);
+    expect(result.coveragePercent).toBe(0);
   });
 
   it('uses actual feature text as evidence for a matching keyword', () => {
     const criterion: WantCriterion = { id: 'word', group: 'general', title: 'Office', importance: 'important', valueType: 'text_match', targetValue: 'office', fieldKey: 'customKeywords' };
     const property = { ...propVictorian, keyFeatures: ['Garden office'], descriptionText: 'A lovely home.' };
     expect(evaluateCriterion(criterion, property).evidence).toBe('Garden office');
+  });
+
+  it('excludes unknown priorities but counts confirmed failures and weights coverage', () => {
+    const wants: WantCriterion[] = [
+      { id: 'beds', group: 'general', title: 'Three bedrooms', importance: 'must_have', valueType: 'min_number', targetValue: 3, fieldKey: 'bedrooms' },
+      { id: 'bath', group: 'general', title: 'Two bathrooms', importance: 'important', valueType: 'min_number', targetValue: 2, fieldKey: 'bathrooms' },
+      { id: 'charger', group: 'general', title: 'EV charger', importance: 'nice_to_have', valueType: 'boolean', targetValue: true, fieldKey: 'hasEvCharger' },
+    ];
+    const property = { ...propVictorian, bedrooms: 3, bathrooms: 1, hasEvCharger: false };
+    const score = calculateFitScore(property, wants);
+    expect(score.evaluations.map((e) => e.status)).toEqual(['met', 'failed', 'unknown']);
+    expect(score.overallScore).toBe(63); // 5 of 8 known weighted points
+    expect(score.coveragePercent).toBe(89); // 8 of 9 possible weighted points
+    expect(score.knownCount).toBe(2);
+    expect(score.totalCount).toBe(3);
+  });
+
+  it('does not compare different sets of known priorities as a score delta', () => {
+    const wants: WantCriterion[] = [
+      { id: 'beds', group: 'general', title: 'Three bedrooms', importance: 'must_have', valueType: 'min_number', targetValue: 3, fieldKey: 'bedrooms' },
+      { id: 'parking', group: 'general', title: 'Parking', importance: 'must_have', valueType: 'min_number', targetValue: 1, fieldKey: 'parkingSpaces' },
+    ];
+    const result = calculateFitScore(propVictorian, wants, SAMPLE_CURRENT_HOUSE);
+    expect(result.scoreDelta).toBeUndefined();
+  });
+
+  it('recognises confirmed chain-free homes and an existing chain', () => {
+    const criterion: WantCriterion = { id: 'chain', group: 'general', title: 'No onward chain', importance: 'important', valueType: 'boolean', targetValue: true, fieldKey: 'chainStatus' };
+    expect(evaluateCriterion(criterion, { ...propVictorian, chainStatus: 'chain_free' }).status).toBe('met');
+    expect(evaluateCriterion(criterion, { ...propVictorian, chainStatus: 'no_onward_chain' }).status).toBe('met');
+    expect(evaluateCriterion(criterion, { ...propVictorian, chainStatus: 'chain_in_progress' }).status).toBe('failed');
+    expect(evaluateCriterion(criterion, { ...propVictorian, chainStatus: 'unknown' }).status).toBe('unknown');
   });
 
   it('generates tailored auto-suggestions from current house profile', () => {
@@ -134,14 +169,14 @@ describe('Fit Score and Wants Evaluation Engine', () => {
         title: 'Off-street parking',
         importance: 'must_have',
         valueType: 'min_number',
-        targetValue: 1,
+        targetValue: 2,
         fieldKey: 'parkingSpaces',
       },
     ];
 
-    // Current house has 2 beds (0 pts) and 0 parking (0 pts) -> baseline = 0
+    // Current house has 2 beds and one known parking space: neither target is met.
     // Victorian semi has 3 beds (5 pts) and 2 spaces (5 pts) -> 100
-    const result = calculateFitScore(propVictorian, wants, SAMPLE_CURRENT_HOUSE);
+    const result = calculateFitScore(propVictorian, wants, { ...SAMPLE_CURRENT_HOUSE, parkingSpaces: 1 });
     expect(result.overallScore).toBe(100);
     expect(result.baselineScore).toBe(0);
     expect(result.scoreDelta).toBe(100);
