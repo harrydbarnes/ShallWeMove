@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { calculateFitScore } from '../lib/scoring/fitScore';
+import { calculateFitScore, evaluateCriterion } from '../lib/scoring/fitScore';
 import { generateAutoSuggestions } from '../lib/scoring/autoSuggestions';
 import { SAMPLE_CURRENT_HOUSE } from '../lib/parser/sampleListings';
 import { WantCriterion } from '../types/wants';
@@ -78,6 +78,20 @@ describe('Fit Score and Wants Evaluation Engine', () => {
     expect(score.isDealBreakerHit).toBe(true);
     expect(score.dealBreakersTriggered.length).toBe(2);
     expect(score.plainEnglishVerdict).toContain('Deal breaker triggered');
+  });
+
+  it('keeps unconfirmed features distinct from confirmed failures', () => {
+    const criterion: WantCriterion = { id: 'garden', group: 'general', title: 'Garden', importance: 'must_have', valueType: 'boolean', targetValue: true, fieldKey: 'hasGarden' };
+    const property = { ...propVictorian, hasGarden: false, gardenOrientation: 'unknown' as const };
+    const result = calculateFitScore(property, [criterion]);
+    expect(result.evaluations[0].status).toBe('unknown');
+    expect(result.plainEnglishVerdict).toContain('unconfirmed');
+  });
+
+  it('uses actual feature text as evidence for a matching keyword', () => {
+    const criterion: WantCriterion = { id: 'word', group: 'general', title: 'Office', importance: 'important', valueType: 'text_match', targetValue: 'office', fieldKey: 'customKeywords' };
+    const property = { ...propVictorian, keyFeatures: ['Garden office'], descriptionText: 'A lovely home.' };
+    expect(evaluateCriterion(criterion, property).evidence).toBe('Garden office');
   });
 
   it('generates tailored auto-suggestions from current house profile', () => {

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { recordPriceHistory } from "./priceHistory";
 import { Property } from "../types/property";
 import { parseListingInput } from "../lib/parser";
 import { parseCopiedText } from "../lib/parser/textHeuristicParser";
@@ -104,15 +105,17 @@ export function HomeEditor({
             );
             return;
           }
+          const savedAt = new Date().toISOString();
           save({
             ...draft,
+            priceHistory: recordPriceHistory(home, draft.price, savedAt),
             editedFields: [...dirty],
             url: listingUrl(url) || undefined,
             displayAddress:
               draft.displayAddress.trim() ||
               draft.nickname?.trim() ||
               "Saved property",
-            updatedAt: new Date().toISOString(),
+            updatedAt: savedAt,
           });
         }}
       >
@@ -120,6 +123,8 @@ export function HomeEditor({
           Rightmove or Zoopla link
           <input
             type="url"
+            autoCapitalize="none"
+            spellCheck={false}
             value={url}
             onChange={(e) => setUrl(e.target.value.trim())}
             placeholder="Paste the property link"
@@ -191,6 +196,9 @@ export function HomeEditor({
               <input
                 type={i >= 2 && i <= 4 ? "number" : "text"}
                 min="0"
+                inputMode={i >= 2 && i <= 4 ? "numeric" : undefined}
+                autoCapitalize={k === "postcode" ? "characters" : undefined}
+                spellCheck={k === "postcode" ? false : undefined}
                 value={draft[k] || ""}
                 onChange={(e) =>
                   change(
@@ -205,7 +213,11 @@ export function HomeEditor({
         {draft.priceQualifier && (
           <p>{draft.priceQualifier}. Confirm the price you want to use.</p>
         )}
-        <p>You can fill in missing details later.</p>
+        <p>
+          You can fill in missing details later. When you update a saved price,
+          we record the change in this browser. Check the advert yourself for
+          the latest price.
+        </p>
         <button
           className="primary"
           disabled={

@@ -12,6 +12,10 @@
 
 The static site keeps the link and reads text locally. It cannot fetch a live advert from its URL. This also lets you keep removed or sold adverts with a name and the details you remember. Tracking parameters and fragments are ignored when checking for duplicate portal links. The advanced clipboard bookmarklet, page-model JSON and supported HTML can supply extra fields when available. Review any inferred features with the agent.
 
+### Saved price changes
+
+When you edit a saved home's price, the shortlist shows the latest change and a history of prices recorded in this browser. These are your own observations, not a live feed: check the original advert for its current price. The history is included in your backup. For homes saved before this feature, the previous price is first recorded when you change it.
+
 ### Moving costs
 
 The estimate covers straightforward residential purchases by UK-resident individuals in England or Northern Ireland. Choose the applicable tax situation. Wales, Scotland, non-resident surcharges, shared ownership, mixed use, new lease rent and special reliefs require a separate calculation. [HMRC guidance](https://www.gov.uk/stamp-duty-land-tax/residential-property-rates).
