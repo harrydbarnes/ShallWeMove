@@ -9,6 +9,7 @@ import { WantCriterion } from '../types/wants';
 import {
   loadStoredData,
   saveStoredData,
+  STORAGE_KEY,
   exportDataAsJson,
   validateImportData,
   UserCommuteDestination,
@@ -104,6 +105,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode; example?:boolean
   const [comparisonMode, setComparisonMode] = useState<'vs_current' | 'two_listings'>('vs_current');
   const [activeTab, setActiveTab] = useState<string>('verdict');
   const [urlHashImportNotification, setUrlHashImportNotification] = useState<string | null>(null);
+
+  // Imports open in a new tab. Keep the shortlist current without switching the active home.
+  useEffect(() => {
+    if (example) return;
+    function refresh(event: StorageEvent) {
+      if (event.key !== STORAGE_KEY) return;
+      const latest = loadStoredData();
+      if (!Array.isArray(latest?.listings)) return;
+      setStored(prev => JSON.stringify(prev.listings) === JSON.stringify(latest.listings)
+        ? prev : { ...prev, listings: latest.listings });
+    }
+    window.addEventListener('storage', refresh);
+    return () => window.removeEventListener('storage', refresh);
+  }, [example]);
 
   // Sync to localStorage
   useEffect(() => {

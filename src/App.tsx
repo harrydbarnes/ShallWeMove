@@ -1,3 +1,4 @@
+import { Exchange, Ratings } from "./buyer/Exchange";
 import { Brief, Decision, Viewing } from "./buyer/Decision";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { AppProvider, useApp } from "./context/AppContext";
@@ -188,6 +189,7 @@ function Journey({
               </button>{" "}
               {!example && btn("Try an example", toggle)}
             </div>
+            {!example && <Exchange />}
             <Brief />
             {btn("Set priorities", () => setModal("wants"))}
             {btn("Your current home", () => setModal("current"))}
@@ -223,6 +225,7 @@ function Journey({
                 <h2>{homeName(p)}</h2>
                 <p>{p.price ? money(p.price) : "Price to confirm"}</p>
                 <Decision p={p} current={own} />
+                <Ratings p={p} />
                 <FitSummary score={score} />
                 {btn("Viewing", () => open(p, "viewing"))}
                 {btn("Calculate costs", () => open(p, "costs"))}

@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "version": "1.0",
+  "name": "Shall We Move? • Listing watch",
+  "permissions": ["storage"],
+  "action": { "default_title": "Save or check this listing" },
+  "background": { "service_worker": "worker.js" },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.rightmove.co.uk/properties/*",
+        "https://www.zoopla.co.uk/for-sale/details/*"
+      ],
+      "js": ["observe.js"]
+    }
+  ]
+}

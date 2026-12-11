@@ -27,7 +27,7 @@ export interface AppStoredData {
   exportedAt?: string;
 }
 
-const STORAGE_KEY = 'shall_we_move_app_data_v1';
+export const STORAGE_KEY = 'shall_we_move_app_data_v1';
 
 export function loadStoredData(): AppStoredData | null {
   try {

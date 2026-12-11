@@ -114,3 +114,10 @@ body,.buyer{background:#faf6ed;color:#173639}
 .buyer main button:hover,.buyer>header button:hover,.buyer summary:hover{background:#d1e4d9;color:#143d35}
 @media(min-width:801px){.buyer .hero{padding-right:35%}}
 @media(max-width:800px){.buyer .hero:after{width:6rem;top:0;background-position:top right}.buyer .hero h1{padding-right:3.8rem;margin-top:1.6rem}.buyer main article{padding:1rem}}
+.buyer .exchange,.buyer .vote{background:#edf5ef;color:#193e34;padding:.65rem 1rem;border-radius:16px;margin:1rem 0;overflow-wrap:anywhere}
+.buyer .exchange summary{cursor:pointer;font-weight:700;padding:.65rem 0}
+.buyer .exchange details+details{border-top:1px solid #b5cfc3;padding-top:.4rem}
+.buyer .exchange a{color:#12554b;text-decoration:underline}
+.buyer main .exchange .choice,.buyer .vote{display:flex;flex-wrap:wrap;align-items:center;gap:.7rem}
+.buyer main .exchange .choice input{width:22px;height:22px;accent-color:#155347}
+.buyer .vote label{flex:1;min-width:10rem}

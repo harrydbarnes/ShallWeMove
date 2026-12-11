@@ -293,3 +293,41 @@ test("budget and viewing decisions survive reload", async ({ page }) => {
   await expect(page.getByText(/0 met · 1 not met/)).toBeVisible();
   await expect(page.getByText(/£10,000 over budget/)).toBeVisible();
 });
+
+test("watch updates one home and partner votes preserve local facts", async ({
+  page,
+}) => {
+  const row = {
+    url: "https://www.rightmove.co.uk/properties/12345",
+    name: "Orchard Road",
+    price: 350000,
+    beds: 3,
+  };
+  const visit = async (kind, price, rating = 0) => {
+    await page.goto(
+      "./#" +
+        kind +
+        "=" +
+        encodeURIComponent(JSON.stringify([{ ...row, price, rating }])),
+    );
+  };
+  await visit("watch", 350000);
+  await page.getByRole("button", { name: "Save observed price" }).click();
+  await page.getByLabel("My rating").selectOption("4");
+  await visit("watch", 330000);
+  await page.getByRole("button", { name: "Save observed price" }).click();
+  await visit("pair", 380000, 5);
+  await page.getByRole("button", { name: "Accept shortlist" }).click();
+  await expect(page.getByText("Both keen")).toBeVisible();
+  await page.reload();
+  await expect(page.locator("main article")).toHaveCount(1);
+  await expect(page.getByText("Both keen")).toBeVisible();
+  const data = await page.evaluate(
+    (k) => JSON.parse(localStorage.getItem(k)),
+    key,
+  );
+  expect(data.listings[0].price).toBe(330000);
+  expect(data.listings[0].priceHistory.map((h) => h.price)).toEqual([
+    350000, 330000,
+  ]);
+});

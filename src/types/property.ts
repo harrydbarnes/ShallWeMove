@@ -94,6 +94,8 @@ export interface AgentInfo {
 }
 
 export interface Property {
+  myRating?: number;
+  partnerRating?: number;
   editedFields?: string[];
   costInputs?: Record<string,string>;
   stage?: string;
