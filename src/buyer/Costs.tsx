@@ -8,15 +8,7 @@ export const money = (n: number) =>
     currency: "GBP",
     maximumFractionDigits: 0,
   }).format(n);
-export function Costs({
-  home,
-  current,
-  save,
-}: {
-  home: Property;
-  current?: CurrentHouseProfile;
-  save: (p: Property) => void;
-}) {
+export function estimate(home: Property, current?: CurrentHouseProfile) {
   const v = {
     price: String(home.price || ""),
     deposit: "",
@@ -32,8 +24,6 @@ export function Costs({
     selling: "",
     ...home.costInputs,
   };
-  const change = (key: string, value: string) =>
-    save({ ...home, costInputs: { ...home.costInputs, [key]: value } });
   const num = (k: keyof typeof v) => Number(v[k]);
   const has = (...keys: (keyof typeof v)[]) =>
     keys.every((k) => v[k] !== "" && Number.isFinite(num(k)) && num(k) >= 0);
@@ -68,6 +58,21 @@ export function Costs({
           termYears: num("term"),
         })
       : null;
+  return { v, num, monthly, left, equity, needed, tax, selling, purchase };
+}
+export function Costs({
+  home,
+  current,
+  save,
+}: {
+  home: Property;
+  current?: CurrentHouseProfile;
+  save: (p: Property) => void;
+}) {
+  const { v, num, monthly, left, equity, needed, tax, selling, purchase } =
+    estimate(home, current);
+  const change = (key: string, value: string) =>
+    save({ ...home, costInputs: { ...home.costInputs, [key]: value } });
   const field = (k: keyof typeof v, label: string) => (
     <label key={k}>
       {label}

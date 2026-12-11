@@ -19,6 +19,7 @@ import { DEFAULT_WANTS } from '../lib/scoring/defaultWants';
 import { parseListingInput } from '../lib/parser/index';
 
 interface AppContextType {
+  brief: Record<string,string>; setBrief: (b:Record<string,string>)=>void;
   currentHouses: CurrentHouseProfile[];
   activeCurrentHouse: CurrentHouseProfile;
   activeCurrentHouseId: string;
@@ -328,6 +329,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode; example?:boolean
   return (
     <AppContext.Provider
       value={{
+        brief: stored.brief || {}, setBrief: brief=>setStored(prev=>({...prev,brief})),
         currentHouses: stored.currentHouses,
         activeCurrentHouse,
         activeCurrentHouseId: stored.activeCurrentHouseId,

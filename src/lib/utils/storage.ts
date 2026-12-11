@@ -13,6 +13,7 @@ export interface UserCommuteDestination {
 }
 
 export interface AppStoredData {
+  brief?: Record<string,string>;
   version: number;
   currentHouses: CurrentHouseProfile[];
   activeCurrentHouseId: string;
@@ -78,6 +79,8 @@ export function validateImportData(rawJson: string): AppStoredData {
     throw new Error('File does not match the Shall We Move backup schema.');
   }
 
+  if (parsed.brief != null && (typeof parsed.brief !== 'object' || Array.isArray(parsed.brief) || Object.values(parsed.brief).some(v => typeof v !== 'string'))) throw new Error('Invalid search brief.');
+  if (parsed.listings.some((h: Property) => h?.stage != null && typeof h.stage !== 'string')) throw new Error('Invalid viewing stage.');
   if(parsed.version !== 1 || !Array.isArray(parsed.commuteDestinations) ||
     ![...parsed.listings,...parsed.currentHouses].every(h => h && typeof h.id === 'string' &&
       typeof h.displayAddress === 'string' && typeof h.descriptionText === 'string' &&

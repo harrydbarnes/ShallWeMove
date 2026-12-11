@@ -272,3 +272,24 @@ test("compare selected sold prices and explain match coverage", async ({
     ),
   ).toBe(true);
 });
+
+test("budget and viewing decisions survive reload", async ({ page }) => {
+  const click = async (name) =>
+    page.getByRole("button", { name, exact: true }).click();
+  await page.goto("./");
+  await page.getByText("Plan your search", { exact: false }).click();
+  await page.getByLabel("Maximum price (£)").fill("350000");
+  await click("Add a property");
+  await page.getByLabel("Name for this home").fill("Test terrace");
+  await page.getByLabel("Purchase price (£)").fill("360000");
+  await click("Save property");
+  await expect(page.getByText(/£10,000 over budget/)).toBeVisible();
+  await click("Viewing questions");
+  await page.getByLabel("Search stage").selectOption("Viewed");
+  await page.getByLabel("At least 3 bedrooms").selectOption("failed");
+  await click("Shortlist");
+  await page.reload();
+  await expect(page.getByText("Viewed", { exact: true })).toBeVisible();
+  await expect(page.getByText(/0 met · 1 not met/)).toBeVisible();
+  await expect(page.getByText(/£10,000 over budget/)).toBeVisible();
+});
