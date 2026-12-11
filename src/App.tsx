@@ -1,3 +1,4 @@
+import { Brief, Decision, Viewing } from "./buyer/Decision";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { AppProvider, useApp } from "./context/AppContext";
 import { PlannerHandoffModal } from "./components/export/PlannerHandoffModal";
@@ -90,15 +91,37 @@ function Journey({
     ...app.listings.filter((p) => p.id !== home?.id),
   ];
   const second = candidates.find((p) => p.id === other) ?? candidates[0];
+  const [search, filter] = useState("");
+  const [sort, order] = useState("Match");
   const ranked = app.listings
     .map((p) => ({ p, score: calculateFitScore(p, app.wants) }))
     .sort(
       (a, b) =>
+        Number(a.p.stage === "Ruled out") - Number(b.p.stage === "Ruled out") ||
+        (sort === "Price"
+          ? (a.p.price || Infinity) - (b.p.price || Infinity)
+          : sort === "Newest"
+            ? Date.parse(b.p.addedAt) - Date.parse(a.p.addedAt)
+            : 0) ||
         Number(a.score.isDealBreakerHit) - Number(b.score.isDealBreakerHit) ||
         Number(b.score.knownCount > 0) - Number(a.score.knownCount > 0) ||
+        Number(b.score.coveragePercent >= 50) -
+          Number(a.score.coveragePercent >= 50) ||
         b.score.overallScore - a.score.overallScore ||
         b.score.coveragePercent - a.score.coveragePercent,
     );
+  const shown = ranked.filter(({ p }) =>
+    [
+      homeName(p),
+      p.displayAddress,
+      p.postcode,
+      p.stage || "Saved",
+      p.descriptionText,
+    ]
+      .join(" ")
+      .toLowerCase()
+      .includes(search.toLowerCase().trim()),
+  );
   const btn = (label: string, action: () => void) => (
     <button
       onClick={(event) => {
@@ -149,28 +172,60 @@ function Journey({
             />
           </Suspense>
         ) : !home || page === "shortlist" ? (
-          <section>
-            <h1>
-              {ranked.length
-                ? "Your shortlist"
-                : "Which home are you considering?"}
-            </h1>
-            <p>
-              {ranked.length
-                ? "Homes with confirmed deal-breakers come last. Match scores are based on known details, weighted by importance. Check the coverage before comparing scores."
-                : "Start with a Rightmove or Zoopla advert. Save what you know and compare the details as you go."}
-            </p>
-            <button className="primary" onClick={() => go("add")}>
-              Add a property
-            </button>{" "}
-            {!example && btn("Try an example", toggle)}
-            {ranked.length > 0 &&
-              btn("Set priorities", () => setModal("wants"))}
-            {ranked.map(({ p, score }) => (
+          <section className="board">
+            <div className="hero">
+              <span className="eyebrow">Your home search</span>
+              <h1>
+                {ranked.length ? "Your shortlist" : "Is it worth moving?"}
+              </h1>
+              <p>
+                {ranked.length
+                  ? "Match order puts ruled-out homes last, then flags deal breakers. Homes with at least half their weighted priorities known rank ahead within each group."
+                  : "Find homes, compare them with where you live and see what a move would cost each month."}
+              </p>
+              <button className="primary" onClick={() => go("add")}>
+                Add a property
+              </button>{" "}
+              {!example && btn("Try an example", toggle)}
+            </div>
+            <Brief />
+            {btn("Set priorities", () => setModal("wants"))}
+            {btn("Your current home", () => setModal("current"))}
+            {ranked.length > 0 && (
+              <div className="fields">
+                <label>
+                  Search {ranked.length} saved homes
+                  <input
+                    type="search"
+                    placeholder="Area, feature or stage"
+                    value={search}
+                    onChange={(e) => filter(e.target.value)}
+                  />
+                </label>
+                <label>
+                  Sort by
+                  <select value={sort} onChange={(e) => order(e.target.value)}>
+                    <option>Match</option>
+                    <option>Price</option>
+                    <option>Newest</option>
+                  </select>
+                </label>
+              </div>
+            )}
+            {!shown.length && !!ranked.length && (
+              <button onClick={() => filter("")}>
+                No matches · Clear search
+              </button>
+            )}
+            {shown.map(({ p, score }) => (
               <article key={p.id}>
+                <span className="eyebrow">{p.stage || "Saved"}</span>
                 <h2>{homeName(p)}</h2>
                 <p>{p.price ? money(p.price) : "Price to confirm"}</p>
+                <Decision p={p} current={own} />
                 <FitSummary score={score} />
+                {btn("Viewing", () => open(p, "viewing"))}
+                {btn("Calculate costs", () => open(p, "costs"))}
                 {latestPriceChange(p) &&
                   (() => {
                     const change = latestPriceChange(p)!;
@@ -219,6 +274,10 @@ function Journey({
                   app.addListing({
                     ...p,
                     id: crypto.randomUUID(),
+                    stage: undefined,
+                    checks: undefined,
+                    viewingNotes: undefined,
+                    addedAt: new Date().toISOString(),
                     nickname: homeName(p) + " (copy)",
                     url: undefined,
                   });
@@ -245,6 +304,8 @@ function Journey({
             ) : page === "viewing" ? (
               <section>
                 <h1>Viewing questions</h1>
+                <Viewing p={home} />
+                <FitSummary score={calculateFitScore(home, app.wants)} />
                 {generateAgentQuestions(home).map((q) => (
                   <article key={q.id}>{q.question}</article>
                 ))}
@@ -265,6 +326,7 @@ function Journey({
             ) : (
               <section>
                 <h1>Compare homes</h1>
+                <Decision p={home} current={own} />
                 {btn("Set priorities", () => setModal("wants"))}
                 {btn("Your current home", () => setModal("current"))}
                 {app.currentHouses.length > 1 && (

@@ -90,3 +90,27 @@
 .buyer .sale-option { border-top: 1px solid #cfdbd3; padding: .6rem 0; }
 .buyer .sale-option label { display: flex; align-items: flex-start; gap: .7rem; font-weight: 400; }
 .buyer .sale-option input[type="checkbox"] { width: 1.2rem; min-width: 1.2rem; height: 1.2rem; margin-top: .25rem; }
+body,.buyer{background:#faf6ed;color:#173639}
+.buyer{max-width:74rem}
+.buyer main{max-width:60rem;margin:1.3rem auto}
+.buyer .brand,.buyer main h1,.buyer main h2{font-family:Georgia,serif;letter-spacing:-.035em}
+.buyer .brand{font-size:1.8rem}
+.buyer .brand:before{content:"⌂";margin-right:.45rem;color:#bc4825}
+.buyer main .board{background:transparent;border:0;padding:0}
+.buyer .hero{position:relative;isolation:isolate;overflow:hidden;padding:clamp(1.3rem,5vw,3.2rem);background:#113e40;color:#fffaf0;border-radius:1.4rem}
+.buyer .hero h1{font-size:clamp(2.4rem,6vw,4.6rem);font-weight:400}
+.buyer .hero p{max-width:33rem;margin:1rem 0 1.5rem}
+.buyer .hero:after{content:"";position:absolute;z-index:-1;right:0;bottom:0;width:35%;height:100%;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 300'%3E%3Ccircle cx='192' cy='99' r='71' fill='%23ffc47c'/%3E%3Cpath fill='%23568475' d='M0 300V195L70 126l70 69v105'/%3E%3Cpath fill='%23e77e50' d='M92 300V153l85-84 85 84v147'/%3E%3Cpath fill='%23f6dfb4' d='M196 300V219l65-65 65 65v81'/%3E%3Cpath fill='%23113e40' d='M121 300v-59a22 22 0 0 1 44 0v59M133 150h29v36h-29M178 150h29v36h-29M227 236h26v32h-26M30 215h26v35H30'/%3E%3C/svg%3E") right bottom/contain no-repeat}
+.buyer .eyebrow{font:700 .75rem system-ui;text-transform:uppercase;letter-spacing:.15em;color:#966031}
+.buyer .hero .eyebrow{color:#ffd090}
+.buyer .hero button.primary{background:#ffbe80;color:#153637}
+.buyer main .brief{background:#e4ede4;padding:.6rem;border-radius:1rem}
+.buyer .brief a{display:inline-block;padding:.7rem;font-weight:600}
+.buyer .decision{background:#f6f3e9;border-left:4px solid #cc6036;padding:1rem;margin:1rem 0;border-radius:0 .8rem .8rem 0}
+.buyer .decision>strong{font-size:1.2rem}
+.buyer .risk{color:#962e18;font-weight:650}
+.buyer main article{box-shadow:0 5px 15px #17363908}
+.buyer main label,.buyer .fields>*{min-width:0}
+.buyer main button:hover,.buyer>header button:hover,.buyer summary:hover{background:#d1e4d9;color:#143d35}
+@media(min-width:801px){.buyer .hero{padding-right:35%}}
+@media(max-width:800px){.buyer .hero:after{width:6rem;top:0;background-position:top right}.buyer .hero h1{padding-right:3.8rem;margin-top:1.6rem}.buyer main article{padding:1rem}}

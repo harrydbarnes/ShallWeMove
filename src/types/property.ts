@@ -96,6 +96,8 @@ export interface AgentInfo {
 export interface Property {
   editedFields?: string[];
   costInputs?: Record<string,string>;
+  stage?: string;
+  checks?: Record<string,string>;
   viewingNotes?: string;
   id: string;
   nickname?: string; // User's name for this saved home; address remains the listing fact.

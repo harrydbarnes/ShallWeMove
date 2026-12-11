@@ -155,12 +155,24 @@ export function evaluateCriterion(criterion: WantCriterion, property: Property):
     detail = `Value is ${String(propValue)} (target: ${String(criterion.targetValue)}).`;
   }
 
+  if ((propValue === 0 && criterion.fieldKey === 'price') || propValue === 'unknown' || propValue === 'not_mentioned') {
+    unknown = true;
+    met = false;
+    detail = 'Check this detail at the viewing.';
+  }
   if (!met && (propValue === 'unknown' || propValue === 'not_mentioned' ||
       (criterion.valueType === 'boolean' && criterion.fieldKey !== 'chainStatus' && !(criterion.fieldKey === 'hasGarden' && property.gardenOrientation === 'none')) ||
       (propValue === 0 && ['bedrooms','bathrooms','parkingSpaces','price'].includes(criterion.fieldKey)) ||
       criterion.valueType === 'text_match')) {
     unknown = true;
     detail = 'Ask at the viewing. The listing does not confirm this.';
+  }
+  const check = property.checks?.[JSON.stringify([criterion.id,criterion.fieldKey,criterion.targetValue])];
+  if (check === 'met' || check === 'failed' || check === 'unknown') {
+    met = check === 'met';
+    unknown = check === 'unknown';
+    evidence = undefined;
+    detail = unknown ? 'You marked this for another check.' : met ? 'You confirmed this at viewing.' : 'You ruled this out at viewing.';
   }
   const isDealBreakerHit = criterion.importance === 'deal_breaker' && !met && !unknown;
   const status = unknown ? 'unknown' : met ? 'met' : 'failed';
