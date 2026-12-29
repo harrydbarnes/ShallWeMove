@@ -21,6 +21,9 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+        env:
+          VITE_TREG_AMENITIES_URL: ${{ vars.VITE_TREG_AMENITIES_URL }}
+      - run: node --test amenities/worker.test.mjs
       - run: npx playwright install --with-deps chromium webkit
       - run: npm run smoke
         env:

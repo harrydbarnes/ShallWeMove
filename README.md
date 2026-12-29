@@ -22,6 +22,10 @@ Match scores show the weighted share of known priorities that are met. Unconfirm
 
 From a home's comparison screen, search completed sales by postcode, distance and period. Filter by property type, then select sales to compare with the asking price. Results come from HM Land Registry for England and Wales, can be delayed or incomplete, and do not include bedrooms, floor area or condition. Distances use postcode centres. They are evidence to review, not a valuation. The postcode lookup only runs when requested.
 
+### Optional nearby places
+
+When the optional [area-search service](amenities/README.md) is configured, the map can look for supermarkets, schools, stations, parks or GP surgeries around a postcode. You choose when to search. The postcode and category go to Treg and its search provider; other home and financial details do not. Results are approximate, may be incomplete, and are not a measure of travel time, school admissions or whether a surgery accepts patients.
+
 ### Moving costs
 
 The estimate covers straightforward residential purchases by UK-resident individuals in England or Northern Ireland. Choose the applicable tax situation. Wales, Scotland, non-resident surcharges, shared ownership, mixed use, new lease rent and special reliefs require a separate calculation. [HMRC guidance](https://www.gov.uk/stamp-duty-land-tax/residential-property-rates).

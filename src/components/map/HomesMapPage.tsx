@@ -8,6 +8,7 @@ import { homeName } from '../../lib/utils/homePresentation';
 import { searchUkAddresses } from '../../lib/services/addressLookup';
 import { formatCurrency } from '../../lib/utils/formatters';
 import { AreaSalesPanel, SalesOverlay } from './AreaSalesPanel';
+import { AreaAmenitiesPanel } from './AreaAmenitiesPanel';
 import { median } from '../../lib/services/nearbySales';
 
 type MapHome = { property: Property; current: boolean; latitude: number; longitude: number };
@@ -163,6 +164,7 @@ export const HomesMapPage: React.FC<HomesMapPageProps> = ({ onCompare }) => {
       </div>
       <p className="text-xs text-slate-500 dark:text-slate-400">Green: current homes · Amber: saved listings · Blue: completed sales grouped by postcode. Map tiles © OpenStreetMap contributors. Marker positions are for orientation, not property boundaries.</p>
       <AreaSalesPanel property={activeListing || activeCurrentHouse} chooseHome onSalesChange={setSalesOverlay} onShowMap={() => mapElement.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })} />
+      <AreaAmenitiesPanel property={activeListing || activeCurrentHouse} />
     </section>
   );
 };

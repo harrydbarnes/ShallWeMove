@@ -1,0 +1,8 @@
+name = "shall-we-move-amenities"
+main = "worker.mjs"
+compatibility_date = "2026-12-01"
+
+[[ratelimits]]
+name = "AMENITY_LIMITER"
+namespace_id = "58726341"
+simple = { limit = 4, period = 60 }
